@@ -1,8 +1,8 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import mime from "mime-types";
 import multer from "multer";
 import { z } from "zod";
+import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_META } from "../../../appConfig.js";
 import { env } from "../config/env.js";
 import { requireProjectMember, requireProjectOwner } from "../middleware/accessControl.js";
 import { db, newUuid, sameUuid } from "../services/db.js";
@@ -16,76 +16,17 @@ import {
   isDescendantNode,
 } from "../services/projectTree.js";
 import type { SessionManager } from "../services/sessionManager.js";
-import { createCanvasStarterFiles } from "../services/starterTemplate.js";
+import { createStarterFilesForTemplate } from "../services/starterTemplate.js";
 import { downloadAssetBuffer, uploadAssetBuffer } from "../services/storageService.js";
 import type { YjsCollaborationServer } from "../services/yjsServer.js";
 import { streamProjectZip } from "../services/zipExport.js";
 import { normalizeNodeName, sanitizeProjectRelativePath } from "../utils/filenames.js";
+import { classifyUploadedFile, resolveMimeType } from "../utils/fileTypes.js";
 
 const uuidSchema = z
   .string()
   .trim()
   .regex(/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i, "Invalid UUID.");
-
-const TEXT_EXTENSIONS = new Set([
-  ".html",
-  ".htm",
-  ".css",
-  ".scss",
-  ".js",
-  ".mjs",
-  ".cjs",
-  ".jsx",
-  ".ts",
-  ".tsx",
-  ".json",
-  ".md",
-  ".txt",
-  ".xml",
-  ".yaml",
-  ".yml",
-  ".csv",
-  ".glsl",
-  ".vert",
-  ".frag",
-  ".gitattributes",
-  ".gitignore",
-]);
-
-const BINARY_ASSET_EXTENSIONS = new Set([
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".gif",
-  ".webp",
-  ".svg",
-  ".ico",
-  ".wav",
-  ".mp3",
-  ".ogg",
-  ".woff",
-  ".woff2",
-  ".ttf",
-  ".otf",
-]);
-
-function getLowerExtension(filename: string): string {
-  const idx = filename.lastIndexOf(".");
-  return idx >= 0 ? filename.slice(idx).toLowerCase() : "";
-}
-
-function resolveMimeType(filename: string, providedMime?: string): string {
-  const ext = getLowerExtension(filename);
-  if (ext === ".svg") return "image/svg+xml";
-  if (ext === ".js" || ext === ".mjs") return "application/javascript";
-  if (ext === ".ts" || ext === ".tsx") return "application/typescript";
-  if (ext === ".woff2") return "font/woff2";
-  if (ext === ".woff") return "font/woff";
-  const lookedUp = mime.lookup(filename);
-  if (typeof lookedUp === "string") return lookedUp;
-  if (providedMime && providedMime !== "application/octet-stream") return providedMime;
-  return "text/plain";
-}
 
 export function createProjectsRouter(
   yjs: YjsCollaborationServer,
@@ -132,8 +73,8 @@ export function createProjectsRouter(
       const schema = z.object({
         name: z.string().trim().min(1, "Project name is required.").max(100),
         defaultBranch: z.string().trim().min(1).max(100).default("main"),
-        entryFile: z.string().trim().min(1).max(200).default("index.html"),
-        template: z.enum(["canvas-game", "blank"]).default("canvas-game"),
+        entryFile: z.string().trim().min(1).max(200).optional(),
+        template: z.enum(PROJECT_TEMPLATES).default("canvas-game"),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
@@ -142,7 +83,9 @@ export function createProjectsRouter(
       }
 
       const defaultBranch = validateGitBranchName(parsed.data.defaultBranch);
-      const entryFile = sanitizeProjectRelativePath(parsed.data.entryFile);
+      const entryFile = sanitizeProjectRelativePath(
+        parsed.data.entryFile ?? PROJECT_TEMPLATE_META[parsed.data.template].defaultEntryFile
+      );
 
       const projectId = newUuid();
       await db.createProject({
@@ -160,9 +103,7 @@ export function createProjectsRouter(
         permanent: true,
       });
 
-      if (parsed.data.template === "canvas-game") {
-        await createCanvasStarterFiles(projectId, parsed.data.name);
-      }
+      await createStarterFilesForTemplate(projectId, parsed.data.name, parsed.data.template);
 
       const project = await db.getProjectById(projectId);
       res.status(201).json({ project });
@@ -533,16 +474,14 @@ export function createProjectsRouter(
         for (const file of files) {
           // Strip any directory prefix sent by browser upload and validate filename
           const rawBaseName = file.originalname.replace(/\\/g, "/").split("/").pop() ?? file.originalname;
-          const ext = getLowerExtension(rawBaseName);
+          const classification = classifyUploadedFile(rawBaseName, file.buffer);
 
-          if (!BINARY_ASSET_EXTENSIONS.has(ext) && !TEXT_EXTENSIONS.has(ext)) {
-            res.status(400).json({
-              error: `Unsupported file type "${ext || rawBaseName}". Allowed: PNG, SVG, JSON, WAV, MP3, fonts, and web code files.`,
-            });
+          if (!classification.allowed) {
+            res.status(400).json({ error: classification.reason });
             return;
           }
 
-          const isText = TEXT_EXTENSIONS.has(ext) && ext !== ".svg";
+          const isText = classification.kind === "text_file";
           const existingSameParent = nodes.find(
             (n) =>
               (parentIdRaw === null ? n.parentId === null : sameUuid(n.parentId, parentIdRaw)) &&

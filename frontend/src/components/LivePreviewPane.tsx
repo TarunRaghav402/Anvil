@@ -61,14 +61,20 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
   }, [projectId]);
 
   const cleanEntry = (entryFile || "index.html").replace(/^\/+/, "");
-  const iframeSrc = previewToken
-    ? apiUrl(`/api/preview/${projectId}/t/${previewToken}/${cleanEntry}?v=${reloadSeq}_${manualTick}`)
-    : "";
+  const hasHtmlEntry = htmlFiles.includes(cleanEntry) || htmlFiles.length > 0;
+  const activeHtmlTarget = htmlFiles.includes(cleanEntry)
+    ? cleanEntry
+    : htmlFiles[0] ?? cleanEntry;
+  const iframeSrc =
+    previewToken && hasHtmlEntry
+      ? apiUrl(`/api/preview/${projectId}/t/${previewToken}/${activeHtmlTarget}?v=${reloadSeq}_${manualTick}`)
+      : "";
 
   const handleOpenInNewTab = async () => {
+    if (!hasHtmlEntry) return;
     try {
       const { token } = await api.issuePreviewToken(projectId);
-      const url = apiUrl(`/api/preview/${projectId}/t/${token}/${cleanEntry}`);
+      const url = apiUrl(`/api/preview/${projectId}/t/${token}/${activeHtmlTarget}`);
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not open preview tab.");
@@ -76,18 +82,18 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#1e1e1e] border-l border-[#3c3c3c]">
-      <div className="h-[35px] px-3 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between gap-2 shrink-0">
+    <div className="h-full flex flex-col bg-[#111318] border-l border-[#252a35]">
+      <div className="h-9 px-3 bg-[#161920] border-b border-[#252a35] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Play className="w-3.5 h-3.5 text-[#4ec9b0] shrink-0" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#bbbbbb] shrink-0">
+          <Play className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8] shrink-0">
             Live Preview
           </span>
           <select
             value={cleanEntry}
             onChange={(e) => void onChangeEntryFile(e.target.value)}
             title="Preview Entry File"
-            className="bg-[#3c3c3c] border border-[#3c3c3c] focus:border-[#007acc] focus:outline-none px-1.5 py-0.5 text-[11px] font-mono text-[#cccccc] max-w-[140px]"
+            className="d2-input px-2 py-0.5 text-[11px] font-mono max-w-[140px]"
           >
             {!htmlFiles.includes(cleanEntry) && <option value={cleanEntry}>{cleanEntry}</option>}
             {htmlFiles.map((f) => (
@@ -103,7 +109,7 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
             type="button"
             title="Refresh Live Preview"
             onClick={() => setManualTick((t) => t + 1)}
-            className="anvil-btn anvil-btn-ghost p-1 text-[#cccccc] hover:text-white cursor-pointer"
+            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -111,7 +117,7 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
             type="button"
             title="Open Preview in New Tab"
             onClick={() => void handleOpenInNewTab()}
-            className="anvil-btn anvil-btn-ghost p-1 text-[#cccccc] hover:text-white cursor-pointer"
+            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
@@ -120,7 +126,20 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
 
       <div className="flex-1 bg-white relative min-h-0">
         {error ? (
-          <div className="h-full w-full bg-[#1e1e1e] text-[#f48771] p-4 text-[12px]">{error}</div>
+          <div className="h-full w-full bg-[#111318] text-[#fca5a5] p-4 text-[12px]">{error}</div>
+        ) : !hasHtmlEntry ? (
+          <div className="h-full w-full bg-[#111318] d2-dot-grid text-[#94a3b8] p-6 flex flex-col items-center justify-center text-center space-y-2.5">
+            <div className="p-2.5 rounded-2xl bg-[#0ea5e9]/10 border border-[#0ea5e9]/25">
+              <Play className="w-5 h-5 text-[#38bdf8]" />
+            </div>
+            <div className="text-[13px] font-semibold text-white">
+              Multi-Language Code Workspace
+            </div>
+            <p className="text-[12px] text-[#7b8799] max-w-xs leading-relaxed">
+              Live browser preview automatically activates when an <code className="text-[#7dd3fc]">.html</code> file is present.
+              Full syntax highlighting, real-time Yjs collaboration, comments, <code>.zip</code> export, and GitHub push work across all languages.
+            </p>
+          </div>
         ) : iframeSrc ? (
           <iframe
             title="Anvil Live Preview"

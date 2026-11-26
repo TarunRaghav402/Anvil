@@ -62,7 +62,7 @@ export const App: React.FC = () => {
   const renderContent = () => {
     if (!authReady) {
       return (
-        <div className="h-screen w-screen bg-[#1e1e1e] text-[#cccccc] flex items-center justify-center text-[13px]">
+        <div className="h-screen w-screen bg-[#101217] text-[#e2e8f0] d2-dot-grid flex items-center justify-center text-[13px]">
           Initializing {APP_NAME}...
         </div>
       );

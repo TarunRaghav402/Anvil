@@ -56,17 +56,17 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#252526]">
-      <div className="h-[35px] px-3 flex items-center justify-between border-b border-[#3c3c3c] shrink-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#bbbbbb]">
+    <div className="h-full flex flex-col bg-[#161920]">
+      <div className="h-9 px-3.5 flex items-center justify-between border-b border-[#252a35] shrink-0">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
           Source Control · GitHub
         </span>
-        <GitBranch className="w-3.5 h-3.5 text-[#858585]" />
+        <GitBranch className="w-3.5 h-3.5 text-[#38bdf8]" />
       </div>
 
-      <form onSubmit={handleSubmit} className="p-3 space-y-3 overflow-y-auto flex-1">
+      <form onSubmit={handleSubmit} className="p-3.5 space-y-3.5 overflow-y-auto flex-1">
         <div>
-          <label className="block text-[11px] uppercase tracking-wider text-[#9d9d9d] mb-1">
+          <label className="block text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-1">
             GitHub Origin URL
           </label>
           <input
@@ -75,12 +75,12 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
             value={originUrl}
             onChange={(e) => setOriginUrl(e.target.value)}
             placeholder="https://github.com/org/repo.git"
-            className="w-full bg-[#3c3c3c] border border-[#3c3c3c] focus:border-[#007acc] focus:outline-none px-2.5 py-1.5 text-[12px] text-white font-mono"
+            className="w-full d2-input px-3 py-1.5 text-[12px] font-mono"
           />
         </div>
 
         <div>
-          <label className="block text-[11px] uppercase tracking-wider text-[#9d9d9d] mb-1">
+          <label className="block text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-1">
             Branch
           </label>
           <input
@@ -89,12 +89,12 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
             placeholder="main"
-            className="w-full bg-[#3c3c3c] border border-[#3c3c3c] focus:border-[#007acc] focus:outline-none px-2.5 py-1.5 text-[12px] text-white font-mono"
+            className="w-full d2-input px-3 py-1.5 text-[12px] font-mono"
           />
         </div>
 
         <div>
-          <label className="block text-[11px] uppercase tracking-wider text-[#9d9d9d] mb-1">
+          <label className="block text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-1">
             Personal Access Token (PAT)
           </label>
           <input
@@ -104,10 +104,10 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
             value={pat}
             onChange={(e) => setPat(e.target.value)}
             placeholder="ghp_... or github_pat_..."
-            className="w-full bg-[#3c3c3c] border border-[#3c3c3c] focus:border-[#007acc] focus:outline-none px-2.5 py-1.5 text-[12px] text-white font-mono"
+            className="w-full d2-input px-3 py-1.5 text-[12px] font-mono"
           />
-          <p className="mt-1 text-[10px] text-[#858585] flex items-start gap-1 leading-snug">
-            <ShieldAlert className="w-3 h-3 shrink-0 mt-0.5 text-[#cca700]" />
+          <p className="mt-1.5 text-[10px] text-[#7b8799] flex items-start gap-1 leading-snug">
+            <ShieldAlert className="w-3 h-3 shrink-0 mt-0.5 text-amber-400" />
             <span>
               Kept in browser memory only for this push. Never saved to SQL, disk, or logs.
             </span>
@@ -115,7 +115,7 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] uppercase tracking-wider text-[#9d9d9d] mb-1">
+          <label className="block text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-1">
             Commit Message
           </label>
           <textarea
@@ -124,19 +124,19 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
             value={commitMessage}
             onChange={(e) => setCommitMessage(e.target.value)}
             placeholder="Describe your team's changes..."
-            className="w-full bg-[#3c3c3c] border border-[#3c3c3c] focus:border-[#007acc] focus:outline-none px-2.5 py-1.5 text-[12px] text-white resize-y"
+            className="w-full d2-input px-3 py-2 text-[12px] resize-y"
           />
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 bg-[#5a1d1d] border border-[#be1100] text-[#f48771] px-2.5 py-2 text-[11px] leading-snug">
+          <div className="flex items-start gap-2 d2-card d2-card-danger px-3 py-2 text-[11px] leading-snug">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="flex items-start gap-2 bg-[#1b3a2b] border border-[#2ea043] text-[#89d185] px-2.5 py-2 text-[11px] leading-snug">
+          <div className="flex items-start gap-2 d2-card d2-card-success px-3 py-2 text-[11px] leading-snug">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>{success}</span>
           </div>
@@ -145,7 +145,7 @@ export const GitSidebar: React.FC<GitSidebarProps> = ({
         <button
           type="submit"
           disabled={busy || !originUrl.trim() || !pat.trim() || !commitMessage.trim()}
-          className="w-full anvil-btn anvil-btn-primary disabled:opacity-50 text-white py-2 px-3 text-[12px] font-medium flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full d2-pill d2-pill-primary disabled:opacity-50 py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-2 cursor-pointer"
         >
           <UploadCloud className="w-4 h-4" />
           {busy ? "Pushing to GitHub..." : "Commit & Push"}

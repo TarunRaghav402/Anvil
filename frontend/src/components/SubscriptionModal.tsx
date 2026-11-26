@@ -54,20 +54,20 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl anvil-poly-frame shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="w-full max-w-2xl d2-panel overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="h-11 bg-[#2c2d31]/90 border-b border-[#3c3c3c] px-5 flex items-center justify-between">
+        <div className="h-12 bg-[#12151c]/80 border-b border-[#252a35] px-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-[#a855f7]" />
-            <span className="text-[13px] font-semibold text-white tracking-wide">
+            <Sparkles className="w-4 h-4 text-violet-400" />
+            <span className="text-[13px] font-semibold text-white tracking-tight">
               Anvil Subscription & Plans
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="anvil-btn anvil-btn-ghost text-[#858585] hover:text-white p-1 cursor-pointer"
+            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -77,14 +77,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         <div className="p-6 space-y-5">
           {/* Messages */}
           {success && (
-            <div className="flex items-center gap-2 anvil-poly-card anvil-poly-card-success text-[#89d185] px-3.5 py-2.5 text-[12px] animate-in fade-in">
+            <div className="flex items-center gap-2 d2-card d2-card-success px-3.5 py-2.5 text-[12px] animate-in fade-in">
               <Check className="w-4 h-4 shrink-0" />
               <span>{success}</span>
             </div>
           )}
 
           {error && (
-            <div className="flex items-center gap-2 anvil-poly-card anvil-poly-card-danger text-[#f48771] px-3.5 py-2.5 text-[12px] animate-in fade-in">
+            <div className="flex items-center gap-2 d2-card d2-card-danger px-3.5 py-2.5 text-[12px] animate-in fade-in">
               <Shield className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -92,11 +92,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
           {/* Admin Notice */}
           {currentTier === "admin" && (
-            <div className="p-3.5 anvil-poly-card anvil-poly-card-gold flex items-center gap-3 text-[12px]">
-              <Crown className="w-5 h-5 text-[#fbbf24] shrink-0" />
+            <div className="p-3.5 d2-card d2-card-gold flex items-center gap-3 text-[12px]">
+              <Crown className="w-5 h-5 text-amber-400 shrink-0" />
               <div>
-                <span className="font-semibold text-[#fbbf24]">Master Admin Account: </span>
-                <span className="text-[#d4d4d4]">
+                <span className="font-semibold text-amber-300">Master Admin Account: </span>
+                <span className="text-[#cbd5e1]">
                   Your account ({user.email}) has permanent administrator privileges and unlimited access across all Anvil features.
                 </span>
               </div>
@@ -107,23 +107,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Free Plan Card */}
             <div
-              className={`p-5 anvil-poly-card flex flex-col justify-between ${
-                currentTier === "free" ? "anvil-poly-card-cobalt shadow-md" : ""
+              className={`p-5 d2-card flex flex-col justify-between ${
+                currentTier === "free" ? "d2-card-cyan" : ""
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-[14px] font-bold text-white font-mono">Free Plan</h3>
                   {currentTier === "free" && (
-                    <span
-                      className="anvil-poly-badge text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 text-[#38bdf8]"
-                      style={
-                        {
-                          "--anvil-border": "rgba(0, 122, 204, 0.55)",
-                          "--anvil-bg": "rgba(0, 122, 204, 0.2)",
-                        } as React.CSSProperties
-                      }
-                    >
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0ea5e9]/15 text-[#38bdf8] border border-[#0ea5e9]/40">
                       Active
                     </span>
                   )}
@@ -131,27 +123,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
                 <div className="flex items-baseline gap-1 my-3">
                   <span className="text-3xl font-extrabold text-white font-mono">$0</span>
-                  <span className="text-[12px] text-[#858585]">/ forever</span>
+                  <span className="text-[12px] text-[#7b8799]">/ forever</span>
                 </div>
 
-                <p className="text-[12px] text-[#858585] mb-4">
+                <p className="text-[12px] text-[#94a3b8] mb-4">
                   Essential cloud editor tools for personal side projects and exploration.
                 </p>
 
-                <ul className="space-y-2 text-[12px] text-[#cccccc] mb-6">
+                <ul className="space-y-2 text-[12px] text-[#cbd5e1] mb-6">
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#89d185] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
                     <span>Basic cloud workspace creation</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#89d185] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
                     <span>Live multi-file editor</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#89d185] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
                     <span>In-browser HTML5 live preview</span>
                   </li>
-                  <li className="flex items-center gap-2 text-[#777777]">
+                  <li className="flex items-center gap-2 text-[#64748b]">
                     <span className="w-3.5 text-center text-xs">―</span>
                     <span>Community support</span>
                   </li>
@@ -163,7 +155,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="w-full anvil-btn anvil-btn-secondary opacity-75 py-2 px-3 text-[12px] font-medium text-[#858585] cursor-default text-center"
+                    className="w-full d2-pill d2-pill-secondary opacity-70 py-2 px-3 text-[12px] font-medium cursor-default text-center"
                   >
                     Current Plan
                   </button>
@@ -171,7 +163,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="w-full anvil-btn anvil-btn-secondary opacity-75 py-2 px-3 text-[12px] font-medium text-[#858585] cursor-default text-center"
+                    className="w-full d2-pill d2-pill-secondary opacity-70 py-2 px-3 text-[12px] font-medium cursor-default text-center"
                   >
                     Included in Admin
                   </button>
@@ -180,7 +172,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     type="button"
                     onClick={() => handleSubscribe("free")}
                     disabled={loadingTier !== null}
-                    className="w-full anvil-btn anvil-btn-secondary py-2 px-3 text-[12px] font-medium text-[#cccccc] hover:text-white cursor-pointer"
+                    className="w-full d2-pill d2-pill-secondary py-2 px-3 text-[12px] font-medium cursor-pointer"
                   >
                     {loadingTier === "free" ? "Switching..." : "Switch to Free"}
                   </button>
@@ -190,41 +182,23 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
             {/* Pro Plan Card */}
             <div
-              className={`p-5 anvil-poly-card relative flex flex-col justify-between ${
-                currentTier === "pro"
-                  ? "anvil-poly-card-pro shadow-lg"
-                  : "anvil-poly-card-pro-idle"
+              className={`p-5 d2-card relative flex flex-col justify-between ${
+                currentTier === "pro" ? "d2-card-pro" : "d2-card-pro-idle"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
-                    <Zap className="w-4 h-4 text-[#c084fc]" />
+                    <Zap className="w-4 h-4 text-violet-400" />
                     <h3 className="text-[14px] font-bold text-white font-mono">Pro Plan</h3>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {currentTier === "pro" ? (
-                      <span
-                        className="anvil-poly-badge text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 text-[#c084fc]"
-                        style={
-                          {
-                            "--anvil-border": "rgba(168, 85, 247, 0.55)",
-                            "--anvil-bg": "rgba(168, 85, 247, 0.2)",
-                          } as React.CSSProperties
-                        }
-                      >
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-400/45">
                         Active
                       </span>
                     ) : (
-                      <span
-                        className="anvil-poly-badge text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 text-white"
-                        style={
-                          {
-                            "--anvil-border": "#c084fc",
-                            "--anvil-bg": "linear-gradient(135deg, #7c3aed, #a855f7)",
-                          } as React.CSSProperties
-                        }
-                      >
+                      <span className="text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 text-white border border-violet-300/35">
                         Recommended
                       </span>
                     )}
@@ -233,32 +207,32 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
                 <div className="flex items-baseline gap-1 my-3">
                   <span className="text-3xl font-extrabold text-white font-mono">$19</span>
-                  <span className="text-[12px] text-[#858585]">/ month</span>
+                  <span className="text-[12px] text-[#7b8799]">/ month</span>
                 </div>
 
-                <p className="text-[12px] text-[#b4a0d8] mb-4">
+                <p className="text-[12px] text-violet-200/80 mb-4">
                   Full power collaborative cloud coding suite for ambitious developers.
                 </p>
 
                 <ul className="space-y-2 text-[12px] text-[#e2d8f2] mb-6">
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Unlimited private cloud projects</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Real-time multi-peer live collaboration</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Instant Git branch & commit tracking</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Interactive console & live canvas runner</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Dedicated Pro badge & premium cloud quota</span>
                   </li>
                 </ul>
@@ -266,27 +240,18 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
               <div>
                 {currentTier === "pro" ? (
-                  <div
-                    className="anvil-poly-card flex items-center justify-between text-[#e9d5ff] py-2 px-3 text-[12px] font-medium"
-                    style={
-                      {
-                        "--anvil-c": "5px",
-                        "--anvil-border": "#7c3aed",
-                        "--anvil-bg": "#3b235d",
-                      } as React.CSSProperties
-                    }
-                  >
+                  <div className="flex items-center justify-between rounded-full bg-violet-950/60 border border-violet-500/50 text-violet-100 py-2 px-4 text-[12px] font-medium">
                     <span className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#a855f7]" />
+                      <Check className="w-3.5 h-3.5 text-violet-300" />
                       Active Pro Subscription
                     </span>
-                    <span className="text-[11px] text-[#c084fc]">$19/mo</span>
+                    <span className="text-[11px] text-violet-300">$19/mo</span>
                   </div>
                 ) : currentTier === "admin" ? (
                   <button
                     type="button"
                     disabled
-                    className="w-full anvil-btn anvil-btn-secondary opacity-75 py-2 px-3 text-[12px] font-medium text-[#858585] cursor-default text-center"
+                    className="w-full d2-pill d2-pill-secondary opacity-70 py-2 px-3 text-[12px] font-medium cursor-default text-center"
                   >
                     Included with Admin Tier
                   </button>
@@ -295,7 +260,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     type="button"
                     onClick={() => handleSubscribe("pro")}
                     disabled={loadingTier !== null}
-                    className="w-full anvil-btn anvil-btn-pro py-2.5 px-4 text-[13px] font-semibold text-white cursor-pointer flex items-center justify-center gap-2 group"
+                    className="w-full d2-pill d2-pill-pro py-2.5 px-4 text-[13px] font-semibold cursor-pointer flex items-center justify-center gap-2 group"
                   >
                     <Zap className="w-4 h-4 fill-white" />
                     <span>
@@ -310,12 +275,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-[#1e1e1e] border-t border-[#3c3c3c] px-6 py-3 flex items-center justify-between text-[11px] text-[#858585]">
+        <div className="bg-[#12151c]/80 border-t border-[#252a35] px-6 py-3.5 flex items-center justify-between text-[11px] text-[#7b8799]">
           <span>Cancel or switch plans anytime. Billed monthly.</span>
           <button
             type="button"
             onClick={onClose}
-            className="anvil-btn anvil-btn-sm anvil-btn-secondary text-white px-4 py-1.5 text-[12px] font-medium cursor-pointer"
+            className="d2-pill d2-pill-secondary px-4 py-1.5 text-[12px] font-medium cursor-pointer"
           >
             Close
           </button>

@@ -166,23 +166,14 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
       role="status"
       aria-live="polite"
       aria-label={`Loading ${APP_NAME}`}
-      className={`fixed inset-0 z-[100] bg-[#1e1e1e] text-[#cccccc] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-[100] d2-dot-grid text-[#e2e8f0] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ease-out ${
         fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* Top VS Code Cobalt accent bar */}
-      <div className="fixed top-0 left-0 right-0 h-[3px] bg-[#007acc]" />
+      {/* Top Precision Ice-Cyan accent bar */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#0ea5e9] to-transparent opacity-80" />
 
-      {/* Subtle architectural dark grid + cobalt forge glow */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, #2b2b2e 1px, transparent 1px), linear-gradient(to bottom, #2b2b2e 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <div className="pointer-events-none absolute w-[420px] h-[220px] rounded-full bg-[#007acc]/12 blur-3xl -translate-y-6" />
+      <div className="pointer-events-none absolute w-[420px] h-[220px] rounded-full bg-[#0ea5e9]/10 blur-3xl -translate-y-6" />
 
       {/* Central Animated Stage */}
       <div className="relative flex flex-col items-center anvil-scene-enter px-6">
@@ -336,9 +327,9 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
             {APP_TAGLINE}
           </div>
 
-          <div className="w-52 h-[2px] bg-[#2d2d30] overflow-hidden mt-2">
+          <div className="w-52 h-[3px] rounded-full bg-[#1e2430] overflow-hidden mt-2">
             <div
-              className="h-full bg-[#007acc] anvil-progress-bar"
+              className="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#38bdf8] anvil-progress-bar"
               style={animComplete && !authReady ? { width: "96%" } : undefined}
             />
           </div>
@@ -355,10 +346,10 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
           type="button"
           onClick={(e) => void handleToggleSound(e)}
           title={muted ? "Unmute strike sound" : audioBlocked ? "Enable forge sound" : "Mute strike sound"}
-          className={`anvil-btn anvil-btn-sm px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+          className={`d2-pill px-3.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
             audioBlocked && !muted
-              ? "anvil-btn-active text-[#9cdcfe] hover:text-white"
-              : "anvil-btn-secondary text-[#9d9d9d] hover:text-white"
+              ? "d2-pill-active"
+              : "d2-pill-secondary"
           }`}
         >
           {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -370,7 +361,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         <button
           type="button"
           onClick={handleSkip}
-          className="anvil-btn anvil-btn-sm anvil-btn-secondary px-3 py-1.5 text-[11px] text-[#cccccc] hover:text-white cursor-pointer"
+          className="d2-pill d2-pill-secondary px-4 py-1.5 text-[11px] cursor-pointer"
         >
           Skip
         </button>

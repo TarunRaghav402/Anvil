@@ -1,5 +1,5 @@
 import { auth } from "../config/firebase";
-import type { ProjectRole } from "../../../appConfig";
+import type { ProjectRole, ProjectTemplate } from "../../../appConfig";
 import type {
   AnvilComment,
   AnvilProject,
@@ -164,7 +164,7 @@ export const api = {
     name: string;
     defaultBranch?: string;
     entryFile?: string;
-    template?: "canvas-game" | "blank";
+    template?: ProjectTemplate;
   }): Promise<{ project: AnvilProject }> {
     return request("/api/projects", {
       method: "POST",

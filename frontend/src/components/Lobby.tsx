@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { FolderPlus, KeyRound, FolderOpen, Radio, AlertCircle, RefreshCw } from "lucide-react";
-import { APP_NAME, PROJECT_ROLES, ROLE_LABELS, type ProjectRole } from "../../../appConfig";
+import {
+  APP_NAME,
+  PROJECT_ROLES,
+  PROJECT_TEMPLATES,
+  PROJECT_TEMPLATE_META,
+  ROLE_LABELS,
+  type ProjectRole,
+  type ProjectTemplate,
+} from "../../../appConfig";
 import { api } from "../services/api";
 import type { AnvilProject, AnvilUser } from "../types/anvil";
-import { AnvilPolyBackdrop, AnvilWordmark } from "./AnvilLogo";
+import { AnvilStudioBackdrop, AnvilWordmark } from "./AnvilLogo";
 import { UserProfileMenu } from "./UserProfileMenu";
 
 interface LobbyProps {
@@ -30,7 +38,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [newProjectName, setNewProjectName] = useState("");
-  const [newTemplate, setNewTemplate] = useState<"canvas-game" | "blank">("canvas-game");
+  const [newTemplate, setNewTemplate] = useState<ProjectTemplate>("canvas-game");
   const [creating, setCreating] = useState(false);
 
   const [sessionCode, setSessionCode] = useState(initialInviteCode ?? "");
@@ -96,7 +104,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   return (
     <div className="relative h-screen w-screen bg-[#1e1e1e] text-[#cccccc] flex flex-col font-sans select-none overflow-hidden">
-      <AnvilPolyBackdrop />
+      <AnvilStudioBackdrop />
 
       {/* Top Navbar */}
       <header className="relative z-20 h-10 bg-[#252526]/95 border-b border-[#3c3c3c] px-4 flex items-center justify-between shrink-0 shadow-xs">
@@ -239,11 +247,14 @@ export const Lobby: React.FC<LobbyProps> = ({
                 </label>
                 <select
                   value={newTemplate}
-                  onChange={(e) => setNewTemplate(e.target.value as "canvas-game" | "blank")}
+                  onChange={(e) => setNewTemplate(e.target.value as ProjectTemplate)}
                   className="w-full bg-[#1e1e1e] border border-[#3c3c3c] focus:border-[#007acc] focus:ring-1 focus:ring-[#007acc] focus:outline-none px-3 py-2 text-[13px] text-white transition-colors cursor-pointer"
                 >
-                  <option value="canvas-game">HTML5 Canvas Starter (index.html, style.css, main.js)</option>
-                  <option value="blank">Empty Cloud Project</option>
+                  {PROJECT_TEMPLATES.map((tpl) => (
+                    <option key={tpl} value={tpl}>
+                      {PROJECT_TEMPLATE_META[tpl].label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

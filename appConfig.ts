@@ -6,6 +6,56 @@ export const APP_EMAIL_VERIFICATION_SUBJECT = `Verify your email for ${APP_NAME}
 export const PROJECT_ROLES = ["coder", "designer", "animator", "tester"] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
 
+export const PROJECT_TEMPLATES = [
+  "canvas-game",
+  "python",
+  "typescript",
+  "cpp",
+  "java",
+  "rust",
+  "go",
+  "blank",
+] as const;
+export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
+
+export const PROJECT_TEMPLATE_META: Record<
+  ProjectTemplate,
+  { label: string; defaultEntryFile: string }
+> = {
+  "canvas-game": {
+    label: "Web / HTML5 Canvas (HTML, CSS, JS)",
+    defaultEntryFile: "index.html",
+  },
+  python: {
+    label: "Python (main.py)",
+    defaultEntryFile: "main.py",
+  },
+  typescript: {
+    label: "TypeScript (index.ts)",
+    defaultEntryFile: "index.ts",
+  },
+  cpp: {
+    label: "C++ (main.cpp)",
+    defaultEntryFile: "main.cpp",
+  },
+  java: {
+    label: "Java (Main.java)",
+    defaultEntryFile: "Main.java",
+  },
+  rust: {
+    label: "Rust (src/main.rs)",
+    defaultEntryFile: "src/main.rs",
+  },
+  go: {
+    label: "Go (main.go)",
+    defaultEntryFile: "main.go",
+  },
+  blank: {
+    label: "Empty Cloud Project (Any Language)",
+    defaultEntryFile: "index.html",
+  },
+};
+
 export const ROLE_LABELS: Record<ProjectRole, string> = {
   coder: "Coder",
   designer: "Designer",

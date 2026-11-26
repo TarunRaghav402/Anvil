@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: dark;
-  --vscode-editor-bg: #1e1e1e;
-  --vscode-sidebar-bg: #252526;
-  --vscode-activitybar-bg: #333333;
-  --vscode-titlebar-bg: #3c3c3c;
-  --vscode-statusbar-bg: #007acc;
-  --vscode-border: #3c3c3c;
-  --vscode-text: #cccccc;
-  --vscode-text-muted: #858585;
-  --vscode-accent: #007acc;
-  --vscode-list-hover: #2a2d2e;
-  --vscode-list-active: #37373d;
+  --vscode-editor-bg: #111318;
+  --vscode-sidebar-bg: #161920;
+  --vscode-activitybar-bg: #12151b;
+  --vscode-titlebar-bg: #161920;
+  --vscode-statusbar-bg: #12151b;
+  --vscode-border: #262b35;
+  --vscode-text: #e2e8f0;
+  --vscode-text-muted: #7b8799;
+  --vscode-accent: #0ea5e9;
+  --vscode-list-hover: #1e232c;
+  --vscode-list-active: #232a36;
 }
 
 * {
@@ -26,10 +26,11 @@ body,
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #1e1e1e;
-  color: #cccccc;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  background-color: #101217;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Ubuntu, sans-serif;
   font-size: 13px;
+  -webkit-font-smoothing: antialiased;
 }
 
 code,
@@ -262,287 +263,219 @@ pre,
 }
 
 /* ============================================================================
-   Anvil Subtle Low-Poly Architectural System (~20% Sculpted Facet Aesthetic)
-   Crisp 45° chamfered corners, dual-plane diagonal facets, razor-sharp 1px
-   continuous perimeter bevels matching VS Code Dark+ clarity.
+   Design 2: Precision Minimalist IDE
+   Matte titanium slate surfaces, subtle dot-grid matrix, clean pill controls.
    ============================================================================ */
 @layer components {
-  .anvil-poly-frame {
-    --anvil-c: 10px;
-    --anvil-border: #3c3c3c;
-    --anvil-bg: linear-gradient(148deg, #292a2d 0%, #252526 51.8%, #212224 52.4%, #242527 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: background-color 160ms ease, transform 160ms ease;
+  .d2-dot-grid {
+    background-color: #101217;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(14, 165, 233, 0.08), transparent 68%),
+      radial-gradient(circle, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+    background-position: 0 0, 12px 12px;
   }
 
-  .anvil-poly-frame::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+  .d2-panel {
+    border-radius: 1rem;
+    background: linear-gradient(180deg, rgba(26, 30, 38, 0.96) 0%, rgba(21, 24, 31, 0.98) 100%);
+    border: 1px solid #282d38;
+    box-shadow:
+      0 22px 48px -14px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
-  .anvil-poly-frame-hover:hover {
-    --anvil-border: #4f6478;
+  .d2-panel-hover:hover {
+    border-color: #384152;
+    box-shadow:
+      0 24px 52px -14px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
   }
 
-  .anvil-poly-card {
-    --anvil-c: 7px;
-    --anvil-border: #363639;
-    --anvil-bg: linear-gradient(152deg, #212225 0%, #1e1e1e 50.8%, #1a1b1d 51.3%, #1e1e20 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: background-color 160ms ease, transform 160ms ease;
+  .d2-card {
+    border-radius: 0.75rem;
+    background: #12151b;
+    border: 1px solid #242934;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    transition: border-color 160ms ease, background-color 160ms ease;
   }
 
-  .anvil-poly-card::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+  .d2-card-cyan {
+    border-color: rgba(14, 165, 233, 0.55);
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #12161e 100%);
+    box-shadow:
+      0 0 0 1px rgba(14, 165, 233, 0.14),
+      inset 0 1px 0 rgba(56, 189, 248, 0.12);
   }
 
-  .anvil-poly-card-cobalt {
-    --anvil-border: #007acc;
-    --anvil-bg: linear-gradient(152deg, #212932 0%, #1d232a 50.8%, #191f26 51.3%, #1c232b 100%);
+  .d2-card-pro {
+    border-color: rgba(139, 92, 246, 0.65);
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.11) 0%, #14131d 100%);
+    box-shadow:
+      0 8px 28px -8px rgba(124, 58, 237, 0.25),
+      inset 0 1px 0 rgba(196, 181, 253, 0.14);
   }
 
-  .anvil-poly-card-pro {
-    --anvil-border: #9333ea;
-    --anvil-bg: linear-gradient(152deg, #29203a 0%, #221b30 50.8%, #1d1728 51.3%, #221b2f 100%);
+  .d2-card-pro-idle {
+    border-color: rgba(139, 92, 246, 0.35);
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.05) 0%, #12151b 100%);
   }
 
-  .anvil-poly-card-pro-idle {
-    --anvil-border: rgba(124, 58, 237, 0.52);
-    --anvil-bg: linear-gradient(152deg, #231e30 0%, #1f1c28 50.8%, #1b1921 51.3%, #1e1b24 100%);
+  .d2-card-pro-idle:hover {
+    border-color: rgba(167, 139, 250, 0.7);
   }
 
-  .anvil-poly-card-pro-idle:hover {
-    --anvil-border: #a855f7;
+  .d2-card-gold {
+    border-color: rgba(245, 158, 11, 0.38);
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(18, 21, 27, 0.9) 100%);
   }
 
-  .anvil-poly-card-gold {
-    --anvil-border: rgba(245, 158, 11, 0.45);
-    --anvil-bg: linear-gradient(148deg, rgba(217, 119, 6, 0.16) 0%, rgba(245, 158, 11, 0.08) 55%, rgba(28, 24, 18, 0.9) 100%);
+  .d2-card-danger {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(127, 29, 29, 0.35);
+    color: #fca5a5;
   }
 
-  .anvil-poly-card-danger {
-    --anvil-border: #be1100;
-    --anvil-bg: linear-gradient(152deg, #622121 0%, #5a1d1d 51%, #4f1818 51.5%, #581c1c 100%);
+  .d2-card-success {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(6, 78, 59, 0.38);
+    color: #6ee7b7;
   }
 
-  .anvil-poly-card-success {
-    --anvil-border: #2ea043;
-    --anvil-bg: linear-gradient(152deg, #1f4231 0%, #1b3a2b 51%, #173225 51.5%, #1a3829 100%);
+  .d2-card-warning {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(120, 53, 15, 0.35);
+    color: #fde68a;
   }
 
-  .anvil-poly-card-warning {
-    --anvil-border: #cca700;
-    --anvil-bg: linear-gradient(152deg, #42331f 0%, #3a2d1b 51%, #332717 51.5%, #382b1a 100%);
+  /* Clean Pill Controls */
+  .d2-pill {
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 160ms ease,
+      color 140ms ease,
+      opacity 140ms ease;
   }
 
-  /* Base Low-Poly Chamfered Button */
-  .anvil-btn {
-    --anvil-c: 6px;
-    --anvil-border: #48484e;
-    --anvil-bg: linear-gradient(138deg, #34353a 0%, #2e2f33 49.5%, #28292c 50.2%, #2c2d31 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, opacity 140ms ease;
+  .d2-pill:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
-  .anvil-btn::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
-    transition: filter 140ms ease;
+  .d2-pill:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
   }
 
-  .anvil-btn:hover:not(:disabled) {
+  .d2-pill-primary {
+    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #ffffff;
+    box-shadow:
+      0 4px 14px -4px rgba(14, 165, 233, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .d2-pill-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+    transform: translateY(-0.5px);
+    box-shadow:
+      0 6px 18px -4px rgba(14, 165, 233, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  }
+
+  .d2-pill-pro {
+    background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+    border-color: rgba(196, 181, 253, 0.45);
+    color: #ffffff;
+    box-shadow:
+      0 4px 14px -4px rgba(139, 92, 246, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .d2-pill-pro:hover:not(:disabled) {
+    background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 100%);
     transform: translateY(-0.5px);
   }
 
-  .anvil-btn:hover:not(:disabled)::before {
-    filter: brightness(1.1);
+  .d2-pill-secondary {
+    background: #1d212b;
+    border-color: #2d3340;
+    color: #cbd5e1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
-  .anvil-btn:active:not(:disabled) {
-    transform: translateY(0.5px) scale(0.985);
+  .d2-pill-secondary:hover:not(:disabled) {
+    background: #252a36;
+    border-color: #3c4456;
+    color: #ffffff;
   }
 
-  .anvil-btn:focus-visible {
+  .d2-pill-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: #94a3b8;
+  }
+
+  .d2-pill-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+  }
+
+  .d2-pill-active {
+    background: rgba(14, 165, 233, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+  }
+
+  .d2-pill-active:hover:not(:disabled) {
+    background: rgba(14, 165, 233, 0.24);
+    color: #ffffff;
+  }
+
+  .d2-pill-success {
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .d2-pill-danger {
+    background: rgba(153, 27, 27, 0.35);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+
+  .d2-pill-danger:hover:not(:disabled) {
+    background: rgba(185, 28, 28, 0.6);
+    border-color: rgba(248, 113, 113, 0.65);
+    color: #ffffff;
+  }
+
+  /* Precision Recessed Inputs */
+  .d2-input {
+    border-radius: 0.625rem;
+    background-color: #0e1116;
+    border: 1px solid #272c37;
+    color: #f1f5f9;
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  }
+
+  .d2-input::placeholder {
+    color: #64748b;
+  }
+
+  .d2-input:focus {
     outline: none;
-    --anvil-border: #4fc1ff;
-  }
-
-  .anvil-btn-sm {
-    --anvil-c: 4px;
-  }
-
-  .anvil-btn-md {
-    --anvil-c: 6px;
-  }
-
-  /* Primary Forge Cobalt */
-  .anvil-btn-primary {
-    --anvil-border: #2698e6;
-    --anvil-bg: linear-gradient(138deg, #148ce0 0%, #007acc 49.5%, #006ab3 50.2%, #0074c4 100%);
-  }
-
-  .anvil-btn-primary:hover:not(:disabled) {
-    --anvil-border: #4fc1ff;
-  }
-
-  /* Pro Forge Amethyst */
-  .anvil-btn-pro {
-    --anvil-border: #b67eff;
-    --anvil-bg: linear-gradient(138deg, #8b5cf6 0%, #7c3aed 49.5%, #6d28d9 50.2%, #7c3aed 100%);
-  }
-
-  .anvil-btn-pro:hover:not(:disabled) {
-    --anvil-border: #d8b4fe;
-  }
-
-  /* Machined Steel Secondary */
-  .anvil-btn-secondary {
-    --anvil-border: #46464c;
-    --anvil-bg: linear-gradient(138deg, #333438 0%, #2d2d30 49.5%, #27272a 50.2%, #2b2c2f 100%);
-  }
-
-  .anvil-btn-secondary:hover:not(:disabled) {
-    --anvil-border: #606068;
-  }
-
-  /* Ghost / Toolbar Toggle */
-  .anvil-btn-ghost {
-    --anvil-c: 4px;
-    --anvil-border: transparent;
-    --anvil-bg: transparent;
-  }
-
-  .anvil-btn-ghost:hover:not(:disabled) {
-    --anvil-border: #4a4a50;
-    --anvil-bg: linear-gradient(138deg, #37373d 0%, #323236 50%, #2c2d30 100%);
-  }
-
-  /* Active Cobalt Pill Button */
-  .anvil-btn-active {
-    --anvil-border: #007acc;
-    --anvil-bg: linear-gradient(138deg, #0b568a 0%, #094771 50%, #083d61 100%);
-  }
-
-  .anvil-btn-active:hover:not(:disabled) {
-    --anvil-border: #38bdf8;
-  }
-
-  /* Emerald Verify / Success */
-  .anvil-btn-success {
-    --anvil-border: #3fb950;
-    --anvil-bg: linear-gradient(138deg, #34b24d 0%, #2ea043 49.5%, #278a39 50.2%, #2c9840 100%);
-  }
-
-  /* Forged Crimson Danger */
-  .anvil-btn-danger {
-    --anvil-border: #be1100;
-    --anvil-bg: linear-gradient(138deg, #6b2424 0%, #5a1d1d 49.5%, #4d1717 50.2%, #571b1b 100%);
-  }
-
-  .anvil-btn-danger:hover:not(:disabled) {
-    --anvil-border: #f48771;
-  }
-
-  /* Faceted Badges & Status Chips */
-  .anvil-poly-badge {
-    --anvil-c: 4px;
-    --anvil-border: #46464c;
-    --anvil-bg: #2e2e32;
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-  }
-
-  .anvil-poly-badge::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    background-color: #11151c;
   }
 }
 

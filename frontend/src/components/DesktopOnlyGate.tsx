@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Laptop, MonitorX, Smartphone } from "lucide-react";
 import { APP_NAME } from "../../../appConfig";
-import { AnvilPolyBackdrop, AnvilWordmark } from "./AnvilLogo";
+import { AnvilStudioBackdrop, AnvilWordmark } from "./AnvilLogo";
 
 /**
  * Checks whether the current device is a mobile phone or handheld device.
@@ -73,12 +73,10 @@ export const DesktopOnlyGate: React.FC<DesktopOnlyGateProps> = ({ children }) =>
 
   if (isMobile) {
     return (
-      <div className="fixed inset-0 z-[99999] bg-[#141416] text-[#cccccc] flex flex-col items-center justify-center p-6 select-none font-sans overflow-hidden">
-        <AnvilPolyBackdrop />
-        {/* Decorative background glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[#007acc]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="fixed inset-0 z-[99999] bg-[#101217] text-[#e2e8f0] flex flex-col items-center justify-center p-6 select-none font-sans overflow-hidden">
+        <AnvilStudioBackdrop />
 
-        <div className="relative z-10 w-full max-w-sm anvil-poly-frame p-6 shadow-2xl text-center space-y-5">
+        <div className="relative z-10 w-full max-w-sm d2-panel p-6 text-center space-y-5">
           {/* Logo */}
           <div className="flex justify-center pb-2">
             <AnvilWordmark size="md" />
@@ -86,12 +84,10 @@ export const DesktopOnlyGate: React.FC<DesktopOnlyGateProps> = ({ children }) =>
 
           {/* Visual icon badge */}
           <div className="flex items-center justify-center">
-            <div className="relative w-20 h-20 anvil-poly-card flex items-center justify-center shadow-inner">
-              <Smartphone className="w-9 h-9 text-[#858585]" />
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 anvil-poly-badge flex items-center justify-center"
-                style={{ "--anvil-border": "#be1100", "--anvil-bg": "#5a1d1d" } as React.CSSProperties}
-              >
-                <MonitorX className="w-3.5 h-3.5 text-[#f48771]" />
+            <div className="relative w-20 h-20 rounded-2xl bg-[#12151b] border border-[#262c38] flex items-center justify-center shadow-inner">
+              <Smartphone className="w-9 h-9 text-[#64748b]" />
+              <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#451a1a] border border-[#ef4444]/40 flex items-center justify-center">
+                <MonitorX className="w-3.5 h-3.5 text-[#fca5a5]" />
               </div>
             </div>
           </div>
@@ -101,25 +97,25 @@ export const DesktopOnlyGate: React.FC<DesktopOnlyGateProps> = ({ children }) =>
             <h1 className="text-[17px] font-bold text-white tracking-tight">
               Desktop Computer Required
             </h1>
-            <p className="text-[12px] text-[#9d9d9d] leading-relaxed">
+            <p className="text-[12px] text-[#94a3b8] leading-relaxed">
               <span className="text-white font-medium">{APP_NAME}</span> is a full-featured collaborative cloud IDE designed exclusively for laptops and desktop workstations.
             </p>
           </div>
 
           {/* Desktop site warning box */}
-          <div className="anvil-poly-card p-3 text-left space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#f48771]">
+          <div className="d2-card p-3.5 text-left space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#fca5a5]">
               <MonitorX className="w-3.5 h-3.5 shrink-0" />
               <span>Mobile devices unsupported</span>
             </div>
-            <p className="text-[11px] text-[#858585] leading-normal">
+            <p className="text-[11px] text-[#7b8799] leading-normal">
               Mobile phones and mobile &ldquo;Desktop Site&rdquo; modes cannot accommodate Monaco code editing, multi-pane docking, and real-time canvas preview.
             </p>
           </div>
 
           {/* Action guidance */}
-          <div className="pt-2 border-t border-[#333333] flex items-center justify-center gap-2 text-[11px] text-[#858585]">
-            <Laptop className="w-4 h-4 text-[#007acc]" />
+          <div className="pt-2 border-t border-[#242934] flex items-center justify-center gap-2 text-[11px] text-[#7b8799]">
+            <Laptop className="w-4 h-4 text-[#38bdf8]" />
             <span>Please open on macOS, Windows, or Linux.</span>
           </div>
         </div>
