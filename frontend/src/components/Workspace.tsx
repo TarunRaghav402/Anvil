@@ -480,7 +480,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       {resizingMode && <div className="fixed inset-0 z-40 cursor-col-resize" />}
 
       {/* Titanium Title Bar */}
-      <header className="h-10 bg-[#161920] border-b border-[#252a35] px-3 flex items-center justify-between gap-3 shrink-0">
+      <header className="relative z-30 h-10 bg-[#161920] border-b border-[#252a35] px-3 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"

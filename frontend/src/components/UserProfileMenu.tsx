@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   Check,
@@ -70,6 +71,19 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [dropdownOpen]);
+
+  useEffect(() => {
+    if (!modalOpen && !dropdownOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDropdownOpen(false);
+        setModalOpen(false);
+        setIsEditing(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [modalOpen, dropdownOpen]);
 
   const copyUserId = () => {
     void navigator.clipboard.writeText(user.id);
@@ -302,32 +316,45 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
         )}
       </div>
 
-      {/* Profile Details & Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-md d2-panel overflow-hidden flex flex-col">
-            {/* Modal Header */}
-            <div className="h-11 bg-[#12151c]/80 border-b border-[#252a35] px-5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#38bdf8]" />
-                <span className="text-[13px] font-semibold text-white tracking-tight">
-                  {isEditing ? "Edit Profile Details" : "Account & Profile"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setModalOpen(false);
-                  setIsEditing(false);
-                }}
-                className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Profile Details & Edit Modal (portaled outside sticky/blurred headers) */}
+      {modalOpen &&
+        (() => {
+          const closeProfileModal = () => {
+            setModalOpen(false);
+            setIsEditing(false);
+          };
+          const profileModalContent = (
+            <div
+              className="fixed inset-0 z-[100] overflow-y-auto bg-black/70 backdrop-blur-sm p-4 sm:p-6 animate-in fade-in duration-150"
+              onClick={closeProfileModal}
+            >
+              <div className="min-h-full flex items-center justify-center">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={isEditing ? "Edit Profile Details" : "Account & Profile"}
+                  className="w-full max-w-md d2-panel overflow-hidden flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Modal Header */}
+                  <div className="h-11 shrink-0 bg-[#12151c]/80 border-b border-[#252a35] px-5 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-[#38bdf8]" />
+                      <span className="text-[13px] font-semibold text-white tracking-tight">
+                        {isEditing ? "Edit Profile Details" : "Account & Profile"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeProfileModal}
+                      className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-            {/* Modal Body */}
-            <div className="p-6 space-y-4">
+                  {/* Modal Body */}
+                  <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {editSuccess && (
                 <div className="flex items-center gap-2 d2-card d2-card-success px-3.5 py-2.5 text-[12px] animate-in fade-in">
                   <Check className="w-4 h-4 shrink-0" />
@@ -489,11 +516,14 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between py-1 border-b border-[#222732]">
-                      <span className="text-[#7b8799]">Email</span>
-                      <span className="text-[#e2e8f0] font-mono flex items-center gap-1" title="Protected / Cannot be changed">
-                        {user.email}
-                        <Lock className="w-3 h-3 text-[#64748b]" />
+                    <div className="flex items-center justify-between gap-3 py-1 border-b border-[#222732]">
+                      <span className="text-[#7b8799] shrink-0">Email</span>
+                      <span
+                        className="text-[#e2e8f0] font-mono flex items-center gap-1.5 min-w-0"
+                        title="Protected / Cannot be changed"
+                      >
+                        <span className="truncate">{user.email}</span>
+                        <Lock className="w-3 h-3 text-[#64748b] shrink-0" />
                       </span>
                     </div>
 
@@ -554,7 +584,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="bg-[#12151c]/80 border-t border-[#252a35] px-6 py-3 flex items-center justify-between">
+            <div className="shrink-0 bg-[#12151c]/80 border-t border-[#252a35] px-6 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={async () => {
@@ -569,10 +599,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  setModalOpen(false);
-                  setIsEditing(false);
-                }}
+                onClick={closeProfileModal}
                 className="d2-pill d2-pill-secondary px-4 py-1.5 text-[12px] font-medium cursor-pointer"
               >
                 Close
@@ -580,7 +607,13 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             </div>
           </div>
         </div>
-      )}
+      </div>
+          );
+
+          return typeof document !== "undefined"
+            ? createPortal(profileModalContent, document.body)
+            : profileModalContent;
+        })()}
 
       {/* Subscription Plans Modal */}
       <SubscriptionModal

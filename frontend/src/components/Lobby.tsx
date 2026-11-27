@@ -286,11 +286,11 @@ export const Lobby: React.FC<LobbyProps> = ({
               {projects.map((p) => (
                 <div
                   key={p.id}
-                  className="px-5 py-4 flex items-center justify-between hover:bg-[#1a1f28]/80 transition-colors duration-150 group"
+                  className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-[#1a1f28]/80 transition-colors duration-150 group"
                 >
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-[13px] font-semibold text-[#f1f5f9] group-hover:text-[#38bdf8] transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="text-[13px] font-semibold text-[#f1f5f9] group-hover:text-[#38bdf8] transition-colors truncate">
                         {p.name}
                       </span>
                       {p.ownerId === user.id ? (
@@ -319,7 +319,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenProject(p.id, "coder")}
-                    className="d2-pill d2-pill-primary px-4 py-1.5 text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
+                    className="shrink-0 d2-pill d2-pill-primary px-4 py-1.5 text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5" />
                     Open Workspace

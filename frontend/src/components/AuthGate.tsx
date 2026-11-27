@@ -292,9 +292,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
   // Verification gate if user is authenticated in Firebase but unverified
   if (firebaseUser && !firebaseUser.emailVerified) {
     return (
-      <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] flex items-center justify-center p-4 overflow-hidden">
+      <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] overflow-y-auto p-4 sm:p-6">
         <AnvilStudioBackdrop />
-        <div className="relative z-10 w-full max-w-md d2-panel p-6">
+        <div className="relative z-10 min-h-full flex items-center justify-center">
+          <div className="w-full max-w-md d2-panel p-6">
           <div className="flex items-center justify-between border-b border-[#262b36] pb-4 mb-5">
             <AnvilWordmark size="md" />
             <span className="text-[10px] font-medium uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#1e232d] border border-[#2d3442] text-[#94a3b8]">
@@ -428,15 +429,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
               Sign Out / Switch Account
             </button>
           </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] flex items-center justify-center p-4 overflow-hidden">
+    <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] overflow-y-auto p-4 sm:p-6">
       <AnvilStudioBackdrop />
-      <div className="relative z-10 w-full max-w-md d2-panel overflow-hidden">
+      <div className="relative z-10 min-h-full flex items-center justify-center">
+        <div className="w-full max-w-md d2-panel overflow-hidden">
         <div className="bg-[#12151c]/80 border-b border-[#252a34] px-5 py-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <AnvilWordmark size="sm" />
@@ -774,6 +777,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

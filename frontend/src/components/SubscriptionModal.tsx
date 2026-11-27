@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Crown, Sparkles, X, Zap, Shield, ArrowRight } from "lucide-react";
 import type { AnvilUser } from "../types/anvil";
 import { resolveUserPlanTier } from "../../../appConfig";
@@ -20,6 +21,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const [loadingTier, setLoadingTier] = useState<"pro" | "free" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -53,28 +63,38 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl d2-panel overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="h-12 bg-[#12151c]/80 border-b border-[#252a35] px-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-violet-400" />
-            <span className="text-[13px] font-semibold text-white tracking-tight">
-              Anvil Subscription & Plans
-            </span>
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[100] overflow-y-auto bg-black/75 backdrop-blur-sm p-4 sm:p-6 animate-in fade-in duration-150"
+      onClick={onClose}
+    >
+      <div className="min-h-full flex items-center justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Anvil Subscription & Plans"
+          className="w-full max-w-2xl d2-panel overflow-hidden flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="h-12 shrink-0 bg-[#12151c]/80 border-b border-[#252a35] px-5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-violet-400" />
+              <span className="text-[13px] font-semibold text-white tracking-tight">
+                Anvil Subscription & Plans
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-5">
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* Messages */}
           {success && (
             <div className="flex items-center gap-2 d2-card d2-card-success px-3.5 py-2.5 text-[12px] animate-in fade-in">
@@ -274,18 +294,21 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="bg-[#12151c]/80 border-t border-[#252a35] px-6 py-3.5 flex items-center justify-between text-[11px] text-[#7b8799]">
-          <span>Cancel or switch plans anytime. Billed monthly.</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="d2-pill d2-pill-secondary px-4 py-1.5 text-[12px] font-medium cursor-pointer"
-          >
-            Close
-          </button>
+          {/* Footer */}
+          <div className="shrink-0 bg-[#12151c]/80 border-t border-[#252a35] px-6 py-3.5 flex items-center justify-between text-[11px] text-[#7b8799]">
+            <span>Cancel or switch plans anytime. Billed monthly.</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="d2-pill d2-pill-secondary px-4 py-1.5 text-[12px] font-medium cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 };

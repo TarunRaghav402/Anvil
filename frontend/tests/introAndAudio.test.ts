@@ -5,6 +5,8 @@ import { ANVIL_RING_PARTIALS, anvilSound, buildAnvilStrikeWavDataUri } from "../
 import { DesktopOnlyGate } from "../src/components/DesktopOnlyGate";
 import { IntroSplash, shouldDismissIntro } from "../src/components/IntroSplash";
 import { Lobby } from "../src/components/Lobby";
+import { QuickOpenModal } from "../src/components/QuickOpenModal";
+import { SubscriptionModal } from "../src/components/SubscriptionModal";
 
 describe("Anvil intro strike audio synthesizer", () => {
   const originalWindow = (globalThis as Record<string, unknown>).window;
@@ -112,5 +114,33 @@ describe("Anvil intro strike audio synthesizer", () => {
     );
     expect(lobbyHtml).toContain("Join Live Session");
     expect(lobbyHtml).toContain("New Cloud Project");
+
+    const subHtml = renderToStaticMarkup(
+      React.createElement(SubscriptionModal, {
+        user: {
+          id: "u1",
+          username: "tarun",
+          usernameLower: "tarun",
+          email: "tarunraghav.in@gmail.com",
+          planTier: "admin",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+        isOpen: true,
+        onClose: () => undefined,
+      })
+    );
+    expect(subHtml).toContain("Anvil Subscription &amp; Plans");
+    expect(subHtml).toContain("Included with Admin Tier");
+    expect(subHtml).toContain("min-h-full flex items-center justify-center");
+
+    const quickOpenHtml = renderToStaticMarkup(
+      React.createElement(QuickOpenModal, {
+        open: true,
+        nodes: [],
+        onClose: () => undefined,
+        onSelect: () => undefined,
+      })
+    );
+    expect(quickOpenHtml).toContain("Quick Open file by name");
   });
 });

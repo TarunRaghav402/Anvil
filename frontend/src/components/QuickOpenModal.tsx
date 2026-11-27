@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileCode2, Search } from "lucide-react";
 import type { AnvilProjectNode } from "../types/anvil";
 
@@ -47,9 +48,9 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
 
   if (!open) return null;
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-start justify-center pt-16"
+      className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-start justify-center pt-16 px-4"
       onClick={onClose}
     >
       <div
@@ -117,4 +118,6 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 };
