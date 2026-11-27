@@ -65,24 +65,24 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
       : "";
 
   return (
-    <div className="h-full flex flex-col bg-[#161920]">
-      <div className="h-9 px-3.5 flex items-center justify-between border-b border-[#252a35] shrink-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
+    <div className="h-full flex flex-col bg-[#1c1d21] ide-panel-enter">
+      <div className="h-8 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8b8f99]">
           Collaborators &amp; Session
         </span>
-        <Users className="w-3.5 h-3.5 text-[#38bdf8]" />
+        <Users className="w-3.5 h-3.5 text-[#0a84ff]" />
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
         {/* Your Role Tag */}
         <section className="space-y-1.5">
-          <label className="block text-[11px] uppercase tracking-wider font-medium text-[#94a3b8]">
+          <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99]">
             Your Role Tag
           </label>
           <select
             value={role}
             onChange={(e) => onChangeRole(e.target.value as ProjectRole)}
-            className="w-full d2-input px-3 py-1.5 text-[12px] cursor-pointer"
+            className="w-full ide-input px-2.5 py-1.5 text-[12px] cursor-pointer"
           >
             {PROJECT_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -93,17 +93,17 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
         </section>
 
         {/* Session Lifecycle */}
-        <section className="d2-card p-3.5 space-y-2.5">
+        <section className="ide-card p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider font-medium text-[#94a3b8]">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99]">
               Live Session
             </span>
             {activeSession?.status === "active" ? (
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#10b981]/15 border border-[#10b981]/35 text-[#34d399]">
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 ide-badge bg-[#30d158]/15 border border-[#30d158]/35 text-[#6ee799]">
                 ACTIVE
               </span>
             ) : (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1e232d] border border-[#2c3340] text-[#7b8799]">
+              <span className="text-[10px] px-1.5 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99]">
                 SOLO
               </span>
             )}
@@ -111,14 +111,14 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
           {activeSession?.status === "active" ? (
             <>
-              <div className="flex items-center justify-between rounded-xl bg-[#0e1116] border border-[#252a34] px-3 py-1.5">
-                <span className="font-mono text-[15px] tracking-widest text-white font-semibold">
+              <div className="flex items-center justify-between rounded-[5px] bg-[#111215] border border-[#2e3038] px-2.5 py-1.5">
+                <span className="font-mono text-[14px] tracking-widest text-white font-semibold">
                   {activeSession.sessionCode}
                 </span>
                 <button
                   type="button"
                   onClick={() => void copyText("code", activeSession.sessionCode)}
-                  className="d2-pill d2-pill-ghost text-[11px] text-[#7dd3fc] px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+                  className="ide-btn ide-btn-ghost text-[11px] text-[#6cb6ff] px-2 py-0.5 flex items-center gap-1 cursor-pointer"
                 >
                   {copiedKey === "code" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === "code" ? "Copied" : "Code"}
@@ -128,7 +128,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => void copyText("url", inviteUrl)}
-                className="w-full d2-pill d2-pill-secondary py-1.5 px-3 text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full ide-btn ide-btn-secondary py-1.5 px-3 text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedKey === "url" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedKey === "url" ? "Invite Link Copied" : "Copy Shareable Invite URL"}
@@ -138,7 +138,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => void onEndSession()}
-                  className="w-full d2-pill d2-pill-danger py-1.5 px-3 text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full ide-btn ide-btn-danger py-1.5 px-3 text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Square className="w-3.5 h-3.5" />
                   End Session
@@ -149,13 +149,13 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
             <button
               type="button"
               onClick={() => void onStartSession()}
-              className="w-full d2-pill d2-pill-primary py-1.5 px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full ide-btn ide-btn-primary py-1.5 px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               Start Session
             </button>
           ) : (
-            <div className="text-[11px] text-[#7b8799]">
+            <div className="text-[11px] text-[#71747e]">
               Waiting for host to start a live session.
             </div>
           )}
@@ -163,19 +163,19 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
         {/* Online Collaborators */}
         <section>
-          <div className="text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-2">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-2">
             Online Now ({presence.length})
           </div>
           <div className="space-y-1.5">
             {presence.map((p) => (
               <div
                 key={p.userId}
-                className="d2-card px-3 py-2 flex items-center justify-between gap-2"
+                className="ide-card px-2.5 py-2 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className="w-2 h-2 rounded-full inline-block shrink-0"
+                      className="w-2 h-2 rounded-[2px] inline-block shrink-0"
                       style={{ backgroundColor: p.color }}
                     />
                     <span className="text-[12px] text-white truncate">
@@ -183,11 +183,11 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
                       {p.userId === currentUserId ? " (you)" : ""}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[#7b8799] truncate font-mono mt-0.5">
+                  <div className="text-[10px] text-[#71747e] truncate font-mono mt-0.5">
                     {p.activeFilePath || "Browsing project"}
                   </div>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1d222c] border border-[#2a303d] text-[#7dd3fc] shrink-0">
+                <span className="text-[10px] px-1.5 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#6cb6ff] shrink-0">
                   {ROLE_LABELS[p.role]}
                 </span>
               </div>
@@ -197,7 +197,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
         {/* Project Group Members */}
         <section>
-          <div className="text-[11px] uppercase tracking-wider font-medium text-[#94a3b8] mb-2">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-2">
             Project Group ({members.length})
           </div>
 
@@ -209,18 +209,18 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Username or email"
-                  className="flex-1 min-w-0 d2-input px-2.5 py-1.5 text-[12px]"
+                  className="flex-1 min-w-0 ide-input px-2.5 py-1.5 text-[12px]"
                 />
                 <button
                   type="submit"
                   disabled={memberBusy || !identifier.trim()}
                   title="Add Permanent Member"
-                  className="d2-pill d2-pill-primary disabled:opacity-50 px-3 py-1 cursor-pointer"
+                  className="ide-btn ide-btn-primary disabled:opacity-50 px-2.5 py-1 cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                 </button>
               </div>
-              {memberError && <div className="text-[11px] text-[#fca5a5]">{memberError}</div>}
+              {memberError && <div className="text-[11px] text-[#ffa198]">{memberError}</div>}
             </form>
           )}
 
@@ -228,7 +228,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
             {members.map((m) => (
               <div
                 key={m.userId}
-                className="flex items-center justify-between px-3 py-1.5 d2-card text-[12px]"
+                className="flex items-center justify-between px-2.5 py-1.5 ide-card text-[12px]"
               >
                 <div className="min-w-0">
                   <div className="text-[#cccccc] truncate">

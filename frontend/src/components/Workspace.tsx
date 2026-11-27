@@ -534,50 +534,51 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
   if (loading || !project) {
     return (
-      <div className="h-screen w-screen bg-[#101217] text-[#e2e8f0] flex items-center justify-center text-[13px] d2-dot-grid">
+      <div className="h-screen w-screen bg-[#141518] text-[#ededef] flex items-center justify-center text-[13px] ide-canvas">
         Loading {APP_NAME} workspace...
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#111318] text-[#cbd5e1] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#16171a] text-[#d4d6dc] overflow-hidden">
       {/* Prevent iframe / Monaco from capturing mouse events during divider drags */}
       {resizingMode && <div className="fixed inset-0 z-40 cursor-col-resize" />}
 
-      {/* Titanium Title Bar */}
-      <header className="relative z-30 h-10 bg-[#161920] border-b border-[#252a35] px-3 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* VS Code x Xcode Top Title Bar */}
+      <header className="relative z-30 h-9 bg-[#18191d] border-b border-[#2b2d34] px-2.5 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => onExitToLobby()}
             title="Back to Projects Lobby"
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
           <AnvilWordmark size="sm" />
-          <span className="text-[12px] text-[#f1f5f9] font-medium truncate">{project.name}</span>
+          <div className="h-3.5 w-px bg-[#2b2d34]" />
+          <span className="text-[12px] text-[#ededef] font-medium truncate">{project.name}</span>
 
           <button
             type="button"
             onClick={() => setQuickOpenVisible(true)}
-            className="hidden sm:flex items-center gap-2 d2-pill d2-pill-secondary px-3 py-1 text-[11px] cursor-pointer ml-2"
+            className="hidden sm:flex items-center gap-2 h-6 px-2.5 rounded-[5px] bg-[#1f2026] border border-[#2f323b] hover:border-[#444854] hover:bg-[#25272e] text-[11px] text-[#8b8f99] hover:text-[#ededef] transition-colors cursor-pointer ml-2"
           >
-            <Search className="w-3 h-3 text-[#7b8799]" />
+            <Search className="w-3 h-3" />
             <span>Quick Open</span>
-            <span className="font-mono text-[10px] text-[#64748b] pl-1 border-l border-[#2c3340]">
+            <span className="font-mono text-[10px] text-[#6d707a] pl-1.5 border-l border-[#2f323b]">
               ⌘P
             </span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* Session quick controls */}
           {activeSession?.status === "active" ? (
-            <div className="flex items-center gap-2 rounded-full bg-[#12151b] border border-[#28303e] px-3 py-1 text-[11px]">
-              <Radio className="w-3 h-3 text-[#34d399]" />
-              <span className="font-mono text-[#f1f5f9]">{activeSession.sessionCode}</span>
+            <div className="flex items-center gap-1.5 h-6 rounded-[5px] bg-[#111215] border border-[#2e3038] px-2 text-[11px]">
+              <Radio className="w-3 h-3 text-[#30d158]" />
+              <span className="font-mono text-[#ededef]">{activeSession.sessionCode}</span>
               <button
                 type="button"
                 title="Copy Invite Link"
@@ -587,7 +588,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   setCopiedCode(true);
                   setTimeout(() => setCopiedCode(false), 1500);
                 }}
-                className="text-[#7dd3fc] hover:text-white cursor-pointer"
+                className="text-[#6cb6ff] hover:text-white cursor-pointer"
               >
                 {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
               </button>
@@ -596,7 +597,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   type="button"
                   title="End Session"
                   onClick={() => void handleEndSession()}
-                  className="text-[#fca5a5] hover:text-white ml-0.5 cursor-pointer"
+                  className="text-[#ffa198] hover:text-white ml-0.5 cursor-pointer"
                 >
                   <Square className="w-3 h-3" />
                 </button>
@@ -607,7 +608,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => void handleStartSession()}
-                className="d2-pill d2-pill-primary px-3 py-1 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
+                className="ide-btn ide-btn-primary h-6 px-2.5 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Play className="w-3 h-3" />
                 Start Session
@@ -620,9 +621,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             disabled={exportingZip}
             onClick={() => void handleExportZip()}
             title="Export project as .zip"
-            className="d2-pill d2-pill-secondary px-3 py-1 text-[11px] flex items-center gap-1.5 cursor-pointer"
+            className="ide-btn ide-btn-secondary h-6 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer"
           >
-            <Archive className="w-3 h-3 text-[#7dd3fc]" />
+            <Archive className="w-3 h-3 text-[#6cb6ff]" />
             {exportingZip ? "Zipping..." : "Export"}
           </button>
 
@@ -630,10 +631,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             type="button"
             onClick={toggleTerminalPanel}
             title="Toggle Integrated Terminal (Ctrl+`)"
-            className={`d2-pill px-3 py-1 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+            className={`ide-btn h-6 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
               bottomOpen && activeBottomTab === "terminal"
-                ? "d2-pill-active"
-                : "d2-pill-secondary"
+                ? "ide-btn-active"
+                : "ide-btn-secondary"
             }`}
           >
             <SquareTerminal className="w-3 h-3" />
@@ -644,17 +645,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             type="button"
             onClick={() => setPreviewOpen((p) => !p)}
             title="Toggle Live Preview Pane"
-            className={`d2-pill px-3 py-1 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+            className={`ide-btn h-6 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
               previewOpen
-                ? "d2-pill-active"
-                : "d2-pill-secondary"
+                ? "ide-btn-active"
+                : "ide-btn-secondary"
             }`}
           >
             <PanelRight className="w-3 h-3" />
             Preview
           </button>
 
-          <div className="h-4 w-px bg-[#282e3b] mx-0.5" />
+          <div className="h-3.5 w-px bg-[#2b2d34] mx-0.5" />
 
           {/* User Profile Menu */}
           <UserProfileMenu user={user} onSignOut={onSignOut} onUserUpdated={onUserUpdated} compact />
@@ -663,10 +664,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       {toast && (
         <div
-          className={`fixed top-12 right-4 z-50 px-4 py-2 text-[12px] shadow-xl d2-card ${
+          className={`fixed top-11 right-4 z-50 px-3.5 py-2 text-[12px] shadow-xl ide-card ide-toast-enter ${
             toast.kind === "error"
-              ? "d2-card-danger"
-              : "d2-card-cyan text-white"
+              ? "ide-card-danger"
+              : "ide-card-active text-white"
           }`}
         >
           {toast.text}
@@ -675,8 +676,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       {/* Main Workbench */}
       <div className="flex-1 flex min-h-0">
-        {/* Far-left Activity Bar */}
-        <aside className="w-[50px] bg-[#12151b] border-r border-[#252a35] flex flex-col items-center py-2 gap-1 shrink-0">
+        {/* Far-left VS Code Activity Bar */}
+        <aside className="w-12 bg-[#18191d] border-r border-[#2b2d34] flex flex-col items-center shrink-0">
           {(
             [
               ["explorer", Files, "Explorer", 0],
@@ -692,15 +693,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 type="button"
                 title={title}
                 onClick={() => handleToggleActivityIcon(id)}
-                className={`relative w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+                className={`relative w-full h-11 flex items-center justify-center cursor-pointer transition-colors border-l-2 ${
                   active
-                    ? "bg-[#0ea5e9]/15 text-[#38bdf8] border border-[#0ea5e9]/35"
-                    : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1b202a] border border-transparent"
+                    ? "border-l-[#0a84ff] text-[#ededef] bg-[#202229]/60"
+                    : "border-l-transparent text-[#71747e] hover:text-[#d4d6dc]"
                 }`}
               >
-                <Icon className="w-[18px] h-[18px]" />
+                <Icon className="w-[19px] h-[19px]" />
                 {badge > 0 && (
-                  <span className="absolute -bottom-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#0ea5e9] text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute bottom-1.5 right-1.5 min-w-[15px] h-[15px] px-1 ide-badge bg-[#007acc] text-white text-[9px] font-semibold flex items-center justify-center">
                     {badge}
                   </span>
                 )}
@@ -712,20 +713,20 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             type="button"
             title="Integrated Terminal (Ctrl+`)"
             onClick={toggleTerminalPanel}
-            className={`mt-auto w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+            className={`mt-auto w-full h-11 flex items-center justify-center cursor-pointer transition-colors border-l-2 ${
               bottomOpen && activeBottomTab === "terminal"
-                ? "bg-[#0ea5e9]/15 text-[#38bdf8] border border-[#0ea5e9]/35"
-                : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1b202a] border border-transparent"
+                ? "border-l-[#0a84ff] text-[#ededef] bg-[#202229]/60"
+                : "border-l-transparent text-[#71747e] hover:text-[#d4d6dc]"
             }`}
           >
-            <SquareTerminal className="w-[18px] h-[18px]" />
+            <SquareTerminal className="w-[19px] h-[19px]" />
           </button>
         </aside>
 
         {/* Side Bar */}
         {sidebarOpen && (
           <>
-            <div style={{ width: sidebarWidth }} className="shrink-0 h-full overflow-hidden border-r border-[#252a35]">
+            <div style={{ width: sidebarWidth }} className="shrink-0 h-full overflow-hidden border-r border-[#2b2d34] bg-[#1c1d21]">
               {activeSidebar === "explorer" && (
                 <ExplorerSidebar
                   projectId={projectId}
@@ -778,12 +779,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               )}
 
               {activeSidebar === "comments" && (
-                <div className="h-full flex flex-col bg-[#161920]">
-                  <div className="h-9 px-3.5 flex items-center justify-between border-b border-[#252a35] shrink-0">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
+                <div className="h-full flex flex-col bg-[#1c1d21] ide-panel-enter">
+                  <div className="h-8 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8b8f99]">
                       Comments
                     </span>
-                    <MessageSquare className="w-3.5 h-3.5 text-[#38bdf8]" />
+                    <MessageSquare className="w-3.5 h-3.5 text-[#0a84ff]" />
                   </div>
                   <div className="flex-1 min-h-0">
                     <CommentsView
@@ -853,7 +854,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
             <div
               onMouseDown={() => setResizingMode("sidebar")}
-              className="w-[4px] bg-transparent hover:bg-[#0ea5e9] cursor-col-resize shrink-0 -ml-[2px] z-10 transition-colors"
+              className="w-[3px] bg-transparent hover:bg-[#0a84ff] cursor-col-resize shrink-0 -ml-[1px] z-10 transition-colors"
             />
           </>
         )}
@@ -862,8 +863,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Editor Tabs + Editor Area */}
           <div className="flex-1 flex flex-col min-h-0">
-            {/* Tab Bar */}
-            <div className="h-9 bg-[#14171e] border-b border-[#252a35] flex items-center gap-1 px-2 overflow-x-auto shrink-0">
+            {/* Authentic Flat VS Code Tab Bar */}
+            <div className="h-9 bg-[#1b1c20] border-b border-[#2b2d34] flex items-stretch overflow-x-auto shrink-0">
               {openTabs.map((tabId) => {
                 const node = nodes.find((n) => n.id === tabId);
                 if (!node) return null;
@@ -872,17 +873,19 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   <div
                     key={node.id}
                     onClick={() => setActiveNodeId(node.id)}
-                    className={`h-7 px-3 rounded-full flex items-center gap-2 cursor-pointer text-[12px] shrink-0 transition-colors ${
+                    className={`group px-3 flex items-center gap-2 cursor-pointer text-[12px] shrink-0 border-r border-[#2b2d34] border-t-2 transition-colors ${
                       active
-                        ? "bg-[#222834] text-white border border-[#323c4e]"
-                        : "text-[#7b8799] hover:text-[#cbd5e1] hover:bg-[#1a1f28] border border-transparent"
+                        ? "bg-[#16171a] text-white border-t-[#0a84ff]"
+                        : "bg-[#1b1c20] text-[#8b8f99] hover:text-[#ededef] hover:bg-[#1f2026] border-t-transparent"
                     }`}
                   >
                     <span className="truncate max-w-[160px]">{node.name}</span>
                     <button
                       type="button"
                       onClick={(e) => closeTab(node.id, e)}
-                      className="p-0.5 rounded-full hover:bg-[#313949] text-[#7b8799] hover:text-white cursor-pointer"
+                      className={`p-0.5 rounded-[3px] hover:bg-[#2f323b] text-[#71747e] hover:text-white cursor-pointer transition-opacity ${
+                        active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                      }`}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -895,7 +898,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   type="button"
                   onClick={runActiveFileInTerminal}
                   title={`Run ${activeNode.relativePath} in Terminal`}
-                  className="ml-auto shrink-0 d2-pill d2-pill-active px-2.5 py-0.5 text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+                  className="ml-auto my-1.5 mr-2.5 shrink-0 ide-btn ide-btn-active px-2.5 text-[11px] font-medium flex items-center gap-1 cursor-pointer"
                 >
                   <Play className="w-3 h-3" />
                   Run
@@ -904,7 +907,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             </div>
 
             {/* Active Editor or Empty State */}
-            <div className="flex-1 min-h-0 bg-[#111318]">
+            <div className="flex-1 min-h-0 bg-[#16171a]">
               {activeNode ? (
                 <CollaborativeEditor
                   key={activeNode.id}
@@ -926,15 +929,22 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   }}
                 />
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-[#7b8799] p-6 text-center space-y-3 d2-dot-grid">
+                <div className="h-full flex flex-col items-center justify-center text-[#71747e] p-6 text-center space-y-4 ide-canvas ide-panel-enter">
                   <AnvilWordmark size="lg" />
-                  <p className="text-[12px] max-w-sm">
-                    Select a file from the Explorer or press{" "}
-                    <span className="font-mono text-[#e2e8f0] px-1.5 py-0.5 rounded bg-[#1b2029] border border-[#2b3240]">
-                      Ctrl/Cmd+P
-                    </span>{" "}
-                    to quick-open.
-                  </p>
+                  <div className="text-[12px] space-y-1.5 font-mono">
+                    <div className="flex items-center justify-center gap-3">
+                      <span className="text-[#8b8f99]">Quick Open File</span>
+                      <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#1e2025] border border-[#2f323b] text-[#ededef] text-[11px]">
+                        Ctrl/Cmd+P
+                      </kbd>
+                    </div>
+                    <div className="flex items-center justify-center gap-3">
+                      <span className="text-[#8b8f99]">Toggle Terminal</span>
+                      <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#1e2025] border border-[#2f323b] text-[#ededef] text-[11px]">
+                        Ctrl+`
+                      </kbd>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -944,33 +954,36 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <div className={bottomOpen ? "flex flex-col shrink-0" : "hidden"}>
             <div
               onMouseDown={() => setResizingMode("bottom")}
-              className="h-[4px] bg-transparent hover:bg-[#0ea5e9] cursor-row-resize shrink-0 -mt-[2px] z-10 transition-colors"
+              className="h-[3px] bg-transparent hover:bg-[#0a84ff] cursor-row-resize shrink-0 -mt-[1px] z-10 transition-colors"
             />
             <div
               style={{ height: effectiveBottomHeight }}
-              className="border-t border-[#252a35] bg-[#111318] flex flex-col shrink-0"
+              className="border-t border-[#2b2d34] bg-[#16171a] flex flex-col shrink-0"
             >
-              <div className="h-9 px-3 bg-[#151820] border-b border-[#252a35] flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium">
+              <div className="h-8 px-3 bg-[#1b1c20] border-b border-[#2b2d34] flex items-center justify-between shrink-0">
+                <div className="flex items-stretch h-full gap-4 text-[11px] font-medium uppercase tracking-wider">
                   <button
                     type="button"
                     onClick={() => setActiveBottomTab("problems")}
-                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                    className={`flex items-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                       activeBottomTab === "problems"
-                        ? "d2-pill-active"
-                        : "d2-pill-ghost"
+                        ? "text-[#ededef] border-b-[#0a84ff]"
+                        : "text-[#8b8f99] hover:text-[#ededef] border-b-transparent"
                     }`}
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    Problems ({allProblems.length})
+                    Problems
+                    <span className="px-1.5 py-0 ide-badge bg-[#262830] text-[10px] font-mono text-[#d4d6dc]">
+                      {allProblems.length}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveBottomTab("output")}
-                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                    className={`flex items-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                       activeBottomTab === "output"
-                        ? "d2-pill-active"
-                        : "d2-pill-ghost"
+                        ? "text-[#ededef] border-b-[#0a84ff]"
+                        : "text-[#8b8f99] hover:text-[#ededef] border-b-transparent"
                     }`}
                   >
                     <Terminal className="w-3.5 h-3.5" />
@@ -983,10 +996,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       setTerminalFocusSeq((s) => s + 1);
                     }}
                     title="Integrated Terminal (Ctrl+`)"
-                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                    className={`flex items-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                       activeBottomTab === "terminal"
-                        ? "d2-pill-active"
-                        : "d2-pill-ghost"
+                        ? "text-[#ededef] border-b-[#0a84ff]"
+                        : "text-[#8b8f99] hover:text-[#ededef] border-b-transparent"
                     }`}
                   >
                     <SquareTerminal className="w-3.5 h-3.5" />
@@ -995,23 +1008,26 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveBottomTab("comments")}
-                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                    className={`flex items-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                       activeBottomTab === "comments"
-                        ? "d2-pill-active"
-                        : "d2-pill-ghost"
+                        ? "text-[#ededef] border-b-[#0a84ff]"
+                        : "text-[#8b8f99] hover:text-[#ededef] border-b-transparent"
                     }`}
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
-                    Comments ({unresolvedCommentsCount})
+                    Comments
+                    <span className="px-1.5 py-0 ide-badge bg-[#262830] text-[10px] font-mono text-[#d4d6dc]">
+                      {unresolvedCommentsCount}
+                    </span>
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   {activeBottomTab === "output" && (
                     <button
                       type="button"
                       onClick={() => setGitLogs([])}
-                      className="d2-pill d2-pill-ghost px-2.5 py-0.5 text-[11px] cursor-pointer"
+                      className="ide-btn ide-btn-ghost px-2 py-0.5 text-[11px] cursor-pointer"
                     >
                       Clear
                     </button>
@@ -1020,7 +1036,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     type="button"
                     onClick={() => setBottomOpen(false)}
                     title="Hide Panel (Ctrl+`)"
-                    className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+                    className="ide-btn ide-btn-ghost p-1 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1028,7 +1044,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               </div>
 
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-                <div className={activeBottomTab === "terminal" ? "flex-1 min-h-0 flex flex-col" : "hidden"}>
+                <div className={activeBottomTab === "terminal" ? "flex-1 min-h-0 flex flex-col ide-panel-enter" : "hidden"}>
                   <TerminalView
                     socket={socketState}
                     socketConnected={socketConnected}
@@ -1046,9 +1062,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 </div>
 
                 {activeBottomTab === "output" && (
-                  <div className="h-full overflow-y-auto p-3 font-mono text-[12px] space-y-1">
+                  <div className="h-full overflow-y-auto p-3 font-mono text-[12px] space-y-1 ide-panel-enter">
                     {gitLogs.length === 0 ? (
-                      <div className="text-[#858585]">
+                      <div className="text-[#71747e]">
                         Git push output and session logs will stream here.
                       </div>
                     ) : (
@@ -1057,15 +1073,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                           key={entry.id}
                           className={
                             entry.stream === "error"
-                              ? "text-[#f48771]"
+                              ? "text-[#ff7b72]"
                               : entry.stream === "stderr"
-                              ? "text-[#cca700]"
+                              ? "text-[#ffd180]"
                               : entry.stream === "info"
-                              ? "text-[#9cdcfe]"
-                              : "text-[#cccccc]"
+                              ? "text-[#6cb6ff]"
+                              : "text-[#d4d6dc]"
                           }
                         >
-                          <span className="text-[#858585] mr-2">[{entry.timestamp}]</span>
+                          <span className="text-[#71747e] mr-2">[{entry.timestamp}]</span>
                           {entry.line}
                         </div>
                       ))
@@ -1074,47 +1090,49 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 )}
 
                 {activeBottomTab === "comments" && (
-                  <CommentsView
-                    comments={comments}
-                    activeNode={activeNode}
-                    currentUserId={user.id}
-                    isOwner={isOwner}
-                    pendingPinTarget={pendingPinTarget}
-                    onClearPendingPin={() => setPendingPinTarget(null)}
-                    onJumpToComment={(nodeId, lineNumber) => {
-                      const target = nodes.find((n) => n.id === nodeId);
-                      if (target) {
-                        openNode(target);
-                        if (lineNumber) {
-                          setJumpRequest((prev) => ({
-                            nodeId,
-                            line: lineNumber,
-                            seq: (prev?.seq ?? 0) + 1,
-                          }));
+                  <div className="h-full ide-panel-enter">
+                    <CommentsView
+                      comments={comments}
+                      activeNode={activeNode}
+                      currentUserId={user.id}
+                      isOwner={isOwner}
+                      pendingPinTarget={pendingPinTarget}
+                      onClearPendingPin={() => setPendingPinTarget(null)}
+                      onJumpToComment={(nodeId, lineNumber) => {
+                        const target = nodes.find((n) => n.id === nodeId);
+                        if (target) {
+                          openNode(target);
+                          if (lineNumber) {
+                            setJumpRequest((prev) => ({
+                              nodeId,
+                              line: lineNumber,
+                              seq: (prev?.seq ?? 0) + 1,
+                            }));
+                          }
                         }
-                      }
-                    }}
-                    onCreateComment={async (input) => {
-                      await api.createComment(projectId, input);
-                      await refreshComments();
-                    }}
-                    onToggleResolve={async (commentId, resolved) => {
-                      await api.setCommentResolved(projectId, commentId, resolved);
-                      await refreshComments();
-                    }}
-                    onDeleteComment={async (commentId) => {
-                      await api.deleteComment(projectId, commentId);
-                      await refreshComments();
-                    }}
-                  />
+                      }}
+                      onCreateComment={async (input) => {
+                        await api.createComment(projectId, input);
+                        await refreshComments();
+                      }}
+                      onToggleResolve={async (commentId, resolved) => {
+                        await api.setCommentResolved(projectId, commentId, resolved);
+                        await refreshComments();
+                      }}
+                      onDeleteComment={async (commentId) => {
+                        await api.deleteComment(projectId, commentId);
+                        await refreshComments();
+                      }}
+                    />
+                  </div>
                 )}
 
                 {activeBottomTab === "problems" && (
-                  <div className="h-full overflow-y-auto p-2 text-[12px]">
+                  <div className="h-full overflow-y-auto p-2 text-[12px] ide-panel-enter">
                     {allProblems.length === 0 ? (
-                      <div className="p-3 text-[#858585]">No problems detected in open editors.</div>
+                      <div className="p-3 text-[#71747e]">No problems detected in open editors.</div>
                     ) : (
-                      <div className="divide-y divide-[#2d2d2d]">
+                      <div className="divide-y divide-[#25272d]">
                         {allProblems.map((prob, idx) => (
                           <button
                             key={`${prob.nodeId}-${prob.line}-${prob.column}-${idx}`}
@@ -1130,17 +1148,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                                 }));
                               }
                             }}
-                            className="w-full text-left px-3 py-1.5 hover:bg-[#2a2d2e] flex items-center justify-between gap-4 cursor-pointer"
+                            className="w-full text-left px-3 py-1.5 hover:bg-[#23252c] flex items-center justify-between gap-4 cursor-pointer transition-colors"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <AlertTriangle
                                 className={`w-3.5 h-3.5 shrink-0 ${
-                                  prob.severity === "error" ? "text-[#f48771]" : "text-[#cca700]"
+                                  prob.severity === "error" ? "text-[#ff7b72]" : "text-[#ffd180]"
                                 }`}
                               />
-                              <span className="truncate text-[#cccccc]">{prob.message}</span>
+                              <span className="truncate text-[#d4d6dc]">{prob.message}</span>
                             </div>
-                            <span className="font-mono text-[11px] text-[#858585] shrink-0">
+                            <span className="font-mono text-[11px] text-[#71747e] shrink-0">
                               {prob.filePath}:{prob.line}:{prob.column}
                             </span>
                           </button>
@@ -1159,7 +1177,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <>
             <div
               onMouseDown={() => setResizingMode("preview")}
-              className="w-[4px] bg-transparent hover:bg-[#0ea5e9] cursor-col-resize shrink-0 -mr-[2px] z-10 transition-colors"
+              className="w-[3px] bg-transparent hover:bg-[#0a84ff] cursor-col-resize shrink-0 -mr-[1px] z-10 transition-colors"
             />
             <div style={{ width: previewWidth }} className="shrink-0 h-full overflow-hidden">
               <LivePreviewPane
@@ -1178,34 +1196,36 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         )}
       </div>
 
-      {/* Titanium Status Bar */}
-      <footer className="h-6 bg-[#131720] border-t border-[#252a35] text-[#94a3b8] px-3 flex items-center justify-between text-[11px] shrink-0 select-none">
-        <div className="flex items-center gap-4">
-          <span className="font-semibold tracking-wide text-[#e2e8f0]">{APP_NAME}</span>
-          <span className="flex items-center gap-1 font-mono text-[#7dd3fc]">
-            <GitBranch className="w-3 h-3" />
+      {/* VS Code Bottom Status Bar */}
+      <footer className="h-[22px] bg-[#18191d] border-t border-[#2b2d34] text-[#8b8f99] pr-3 flex items-center justify-between text-[11px] shrink-0 select-none">
+        <div className="flex items-center gap-3.5 h-full">
+          <span className="h-full px-2.5 bg-[#007acc] text-white font-semibold tracking-wide flex items-center text-[10px]">
+            {APP_NAME}
+          </span>
+          <span className="flex items-center gap-1 font-mono text-[#d4d6dc]">
+            <GitBranch className="w-3 h-3 text-[#6cb6ff]" />
             {project.defaultBranch}
           </span>
-          <span className="font-mono text-[#cbd5e1]">
+          <span className="font-mono text-[#a1a4ad]">
             {activeSession?.status === "active"
               ? `Session: ${activeSession.sessionCode}`
               : "Solo Workspace"}
           </span>
           <span className="flex items-center gap-1">
-            <Users className="w-3 h-3 text-[#38bdf8]" />
+            <Users className="w-3 h-3 text-[#6cb6ff]" />
             {presence.length} online
           </span>
           <span className="flex items-center gap-1.5">
             <RefreshCw
               className={`w-3 h-3 ${
                 syncState === "syncing"
-                  ? "animate-spin text-[#38bdf8]"
+                  ? "animate-spin text-[#0a84ff]"
                   : syncState === "synced"
-                  ? "text-[#34d399]"
-                  : "text-amber-400"
+                  ? "text-[#30d158]"
+                  : "text-[#ff9f0a]"
               }`}
             />
-            <span className={syncState === "synced" ? "text-[#34d399]" : ""}>
+            <span className={syncState === "synced" ? "text-[#30d158]" : ""}>
               {syncState === "synced"
                 ? "Synced"
                 : syncState === "syncing"
@@ -1225,9 +1245,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 setTerminalFocusSeq((s) => s + 1);
               }}
               title="Open Integrated Terminal (Ctrl+`)"
-              className="d2-pill d2-pill-ghost px-2 py-0 text-[10px] hover:text-white flex items-center gap-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost px-2 py-0 text-[10px] hover:text-white flex items-center gap-1 cursor-pointer"
             >
-              <SquareTerminal className="w-3 h-3 text-[#38bdf8]" />
+              <SquareTerminal className="w-3 h-3 text-[#0a84ff]" />
               Terminal
             </button>
           )}
@@ -1236,7 +1256,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               Ln {cursorPos.line}, Col {cursorPos.col}
             </span>
           )}
-          <span className="px-2 py-0 rounded-full bg-[#1e2532] border border-[#2c3444] text-[10px] text-[#7dd3fc]">
+          <span className="px-1.5 py-0 ide-badge bg-[#23252c] border border-[#323540] text-[10px] text-[#d4d6dc]">
             {ROLE_LABELS[role]}
           </span>
         </div>

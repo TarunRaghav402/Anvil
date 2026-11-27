@@ -8,7 +8,7 @@ interface AnvilWordmarkProps {
 }
 
 /**
- * Milled Titanium Anvil emblem matching Design 2's Precision Minimalist IDE palette.
+ * Sharp precision Anvil emblem matching VS Code x Xcode Dark Modern IDE palette.
  */
 export const AnvilMark: React.FC<{ className?: string }> = ({ className = "w-5 h-4" }) => (
   <svg
@@ -18,16 +18,16 @@ export const AnvilMark: React.FC<{ className?: string }> = ({ className = "w-5 h
     aria-hidden="true"
   >
     {/* Left horn highlight */}
-    <polygon points="1,6 13,4.5 13,11.5 6.5,10.5" fill="#7dd3fc" />
-    {/* Milled titanium steel deck */}
-    <polygon points="13,4.5 38,4.5 34.5,11.8 13,11.8" fill="#f1f5f9" />
-    {/* Subtle under-bevel */}
-    <polygon points="13,11.8 33,11.8 30,14.5 15,14.5" fill="#94a3b8" />
-    {/* Slate throat */}
-    <polygon points="16.5,14.5 28.5,14.5 27,18.5 18,18.5" fill="#475569" />
-    {/* Precision Cyan Plinth */}
-    <polygon points="12,18.5 33,18.5 36.5,22.5 8.5,22.5" fill="#0284c7" />
-    <polygon points="12.5,18.5 32.5,18.5 33.8,20 11.2,20" fill="#38bdf8" />
+    <polygon points="1,6 13,4.5 13,11.5 6.5,10.5" fill="#66b2ff" />
+    {/* Machined steel deck */}
+    <polygon points="13,4.5 38,4.5 34.5,11.8 13,11.8" fill="#ededef" />
+    {/* Under-bevel */}
+    <polygon points="13,11.8 33,11.8 30,14.5 15,14.5" fill="#9ca0aa" />
+    {/* Throat */}
+    <polygon points="16.5,14.5 28.5,14.5 27,18.5 18,18.5" fill="#52555f" />
+    {/* System Blue plinth */}
+    <polygon points="12,18.5 33,18.5 36.5,22.5 8.5,22.5" fill="#007acc" />
+    <polygon points="12.5,18.5 32.5,18.5 33.8,20 11.2,20" fill="#0a84ff" />
   </svg>
 );
 
@@ -71,13 +71,13 @@ export const AnvilWordmark: React.FC<AnvilWordmarkProps> = ({
           width={textDims.width}
           height="2"
           rx="1"
-          fill="#0ea5e9"
+          fill="#0a84ff"
         />
         <text
           x="0"
           y={textDims.height - 5.5}
-          fill="#f1f5f9"
-          fontFamily="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif"
+          fill="#ededef"
+          fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif"
           fontSize={textDims.fontSize}
           fontWeight="700"
           letterSpacing="0.09em"
@@ -90,8 +90,8 @@ export const AnvilWordmark: React.FC<AnvilWordmarkProps> = ({
 };
 
 /**
- * Design 2 Precision Dot-Grid Backdrop with subtle overhead titanium glow.
+ * Clean architectural IDE backdrop with subtle precision hairline grid.
  */
 export const AnvilStudioBackdrop: React.FC = () => (
-  <div className="pointer-events-none fixed inset-0 z-0 select-none d2-dot-grid" aria-hidden="true" />
+  <div className="pointer-events-none fixed inset-0 z-0 select-none ide-canvas" aria-hidden="true" />
 );

@@ -193,14 +193,12 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
       role="status"
       aria-live="polite"
       aria-label={`Loading ${APP_NAME}`}
-      className={`fixed inset-0 z-[100] d2-dot-grid text-[#e2e8f0] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-[100] ide-canvas text-[#ededef] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-400 ease-out ${
         fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* Top Precision Ice-Cyan accent bar */}
-      <div className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#0ea5e9] to-transparent opacity-80" />
-
-      <div className="pointer-events-none absolute w-[420px] h-[220px] rounded-full bg-[#0ea5e9]/10 blur-3xl -translate-y-6" />
+      {/* Top IDE accent hairline */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] bg-[#007acc]" />
 
       {/* Central Animated Stage */}
       <div className="relative flex flex-col items-center anvil-scene-enter px-6">
@@ -354,9 +352,9 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
             {APP_TAGLINE}
           </div>
 
-          <div className="w-52 h-[3px] rounded-full bg-[#1e2430] overflow-hidden mt-2">
+          <div className="w-52 h-[2px] bg-[#2a2c32] overflow-hidden mt-2">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#38bdf8] anvil-progress-bar"
+              className="h-full bg-[#0a84ff] anvil-progress-bar"
               style={animComplete && !readyToExit ? { width: "96%" } : undefined}
             />
           </div>
@@ -373,10 +371,10 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
           type="button"
           onClick={(e) => void handleToggleSound(e)}
           title={muted ? "Unmute strike sound" : audioBlocked ? "Enable forge sound" : "Mute strike sound"}
-          className={`d2-pill px-3.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+          className={`ide-btn px-3 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
             audioBlocked && !muted
-              ? "d2-pill-active"
-              : "d2-pill-secondary"
+              ? "ide-btn-active"
+              : "ide-btn-secondary"
           }`}
         >
           {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -388,7 +386,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         <button
           type="button"
           onClick={handleSkip}
-          className="d2-pill d2-pill-secondary px-4 py-1.5 text-[11px] cursor-pointer"
+          className="ide-btn ide-btn-secondary px-3.5 py-1.5 text-[11px] cursor-pointer"
         >
           Skip
         </button>

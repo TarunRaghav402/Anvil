@@ -33,15 +33,15 @@ class AppErrorBoundary extends Component<
   override render() {
     if (this.state.error) {
       return (
-        <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] flex items-center justify-center p-6 overflow-hidden">
+        <div className="relative h-screen w-screen bg-[#141518] text-[#ededef] flex items-center justify-center p-6 overflow-hidden">
           <AnvilStudioBackdrop />
-          <div className="relative z-10 w-full max-w-md d2-panel p-6 space-y-4">
+          <div className="relative z-10 w-full max-w-md ide-window ide-sheet-enter p-6 space-y-4">
             <AnvilWordmark size="md" />
-            <div className="d2-card d2-card-danger px-4 py-3 flex items-start gap-2.5 text-[12px]">
+            <div className="ide-card ide-card-danger px-4 py-3 flex items-start gap-2.5 text-[12px]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-semibold text-white">Something went wrong loading the view</div>
-                <div className="text-[#fca5a5]/90 break-words">
+                <div className="text-[#ffa198]/90 break-words">
                   {this.state.error.message || "Unexpected rendering error."}
                 </div>
               </div>
@@ -53,7 +53,7 @@ class AppErrorBoundary extends Component<
                   this.setState({ error: null });
                   this.props.onReset();
                 }}
-                className="flex-1 d2-pill d2-pill-primary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 ide-btn ide-btn-primary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Return to Lobby
@@ -61,7 +61,7 @@ class AppErrorBoundary extends Component<
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="d2-pill d2-pill-secondary py-2 px-4 text-[12px] font-medium cursor-pointer"
+                className="ide-btn ide-btn-secondary py-2 px-4 text-[12px] font-medium cursor-pointer"
               >
                 Reload Page
               </button>
@@ -182,13 +182,13 @@ export const App: React.FC = () => {
   const renderContent = () => {
     if (!authReady) {
       return (
-        <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] d2-dot-grid flex flex-col items-center justify-center gap-3 text-[13px]">
+        <div className="relative h-screen w-screen bg-[#141518] text-[#ededef] ide-canvas flex flex-col items-center justify-center gap-3 text-[13px]">
           <AnvilWordmark size="md" />
-          <div className="text-[#94a3b8]">Connecting to {APP_NAME} workspace...</div>
+          <div className="text-[#8b8f99]">Connecting to {APP_NAME} workspace...</div>
           <button
             type="button"
             onClick={() => setAuthReady(true)}
-            className="mt-1 d2-pill d2-pill-secondary px-3.5 py-1.5 text-[11px] cursor-pointer"
+            className="mt-1 ide-btn ide-btn-secondary px-3.5 py-1.5 text-[11px] cursor-pointer"
           >
             Continue to Sign In
           </button>
@@ -198,25 +198,25 @@ export const App: React.FC = () => {
 
     if (firebaseUser && firebaseUser.emailVerified && !dbUser && syncError) {
       return (
-        <div className="relative h-screen w-screen bg-[#101217] text-[#e2e8f0] flex items-center justify-center p-4 overflow-hidden">
+        <div className="relative h-screen w-screen bg-[#141518] text-[#ededef] flex items-center justify-center p-4 overflow-hidden">
           <AnvilStudioBackdrop />
-          <div className="relative z-10 w-full max-w-md d2-panel p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#252a35] pb-3.5">
+          <div className="relative z-10 w-full max-w-md ide-window ide-sheet-enter p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#2b2d34] pb-3.5">
               <AnvilWordmark size="md" />
-              <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#1e232d] border border-[#2d3442] text-[#94a3b8]">
+              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99]">
                 Offline
               </span>
             </div>
 
-            <div className="d2-card d2-card-danger px-4 py-3 flex items-start gap-2.5 text-[12px]">
+            <div className="ide-card ide-card-danger px-4 py-3 flex items-start gap-2.5 text-[12px]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-semibold text-white">Could not load your workspace profile</div>
-                <div className="text-[#fca5a5]/90">{syncError}</div>
+                <div className="text-[#ffa198]/90">{syncError}</div>
               </div>
             </div>
 
-            <p className="text-[12px] text-[#94a3b8] leading-relaxed">
+            <p className="text-[12px] text-[#8b8f99] leading-relaxed">
               Signed in as <span className="text-white font-mono">{firebaseUser.email}</span>. Make sure the Anvil backend and database emulator are running, then retry or switch accounts.
             </p>
 
@@ -225,7 +225,7 @@ export const App: React.FC = () => {
                 type="button"
                 disabled={retryingSync}
                 onClick={() => void handleRetrySync()}
-                className="flex-1 d2-pill d2-pill-primary disabled:opacity-50 py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${retryingSync ? "animate-spin" : ""}`} />
                 {retryingSync ? "Retrying..." : "Retry Connection"}
@@ -233,7 +233,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="d2-pill d2-pill-secondary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="ide-btn ide-btn-secondary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out

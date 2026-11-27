@@ -50,15 +50,15 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-start justify-center pt-16 px-4"
+      className="fixed inset-0 z-[100] bg-black/55 ide-backdrop-enter flex items-start justify-center pt-16 px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl d2-panel overflow-hidden"
+        className="w-full max-w-xl ide-window ide-sheet-enter overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#252a35] bg-[#12151c]/70">
-          <Search className="w-4 h-4 text-[#38bdf8]" />
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-[#2b2d34] bg-[#18191d]">
+          <Search className="w-4 h-4 text-[#0a84ff]" />
           <input
             autoFocus
             type="text"
@@ -84,16 +84,16 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
               }
             }}
             placeholder="Quick Open file by name (Ctrl/Cmd+P)..."
-            className="flex-1 bg-transparent focus:outline-none text-[13px] text-white font-mono placeholder:text-[#64748b]"
+            className="flex-1 bg-transparent focus:outline-none text-[13px] text-white font-mono placeholder:text-[#6d707a]"
           />
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#1d222c] border border-[#2a303d] text-[#7b8799]">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99]">
             ESC
           </span>
         </div>
 
-        <div className="max-h-72 overflow-y-auto p-1.5 space-y-0.5">
+        <div className="max-h-72 overflow-y-auto py-1">
           {filtered.length === 0 ? (
-            <div className="px-4 py-4 text-[12px] text-[#7b8799] text-center">No matching files.</div>
+            <div className="px-4 py-4 text-[12px] text-[#71747e] text-center">No matching files.</div>
           ) : (
             filtered.map((file, idx) => (
               <button
@@ -103,13 +103,13 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
                   onSelect(file);
                   onClose();
                 }}
-                className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2 text-[12px] font-mono cursor-pointer transition-colors ${
+                className={`w-full text-left px-3.5 py-1.5 flex items-center gap-2 text-[12px] font-mono cursor-pointer border-l-2 transition-colors ${
                   idx === selectedIdx
-                    ? "bg-[#0ea5e9]/15 border border-[#0ea5e9]/35 text-white"
-                    : "hover:bg-[#1e2430] text-[#cbd5e1] border border-transparent"
+                    ? "bg-[#232732] border-l-[#0a84ff] text-white"
+                    : "hover:bg-[#23252c] border-l-transparent text-[#d4d6dc]"
                 }`}
               >
-                <FileCode2 className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                <FileCode2 className="w-3.5 h-3.5 text-[#6cb6ff] shrink-0" />
                 <span className="truncate">{file.relativePath}</span>
               </button>
             ))

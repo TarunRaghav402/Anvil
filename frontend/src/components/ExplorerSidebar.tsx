@@ -295,12 +295,12 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     void handleDropFiles(e, isFolder ? node.id : node.parentId);
                   }
                 }}
-                className={`h-[26px] pr-2 flex items-center justify-between cursor-pointer text-[13px] rounded-md mx-1 transition-colors ${
+                className={`h-[24px] pr-2 flex items-center justify-between cursor-pointer text-[13px] border-l-2 transition-colors ${
                   isActive
-                    ? "bg-[#1f2633] text-white border border-[#2f3b4f]"
+                    ? "bg-[#232732] text-white border-l-[#0a84ff]"
                     : dragTargetFolderId === node.id
-                    ? "bg-[#0ea5e9]/20 text-white border border-[#0ea5e9]/40"
-                    : "hover:bg-[#1c212b] text-[#cbd5e1] border border-transparent"
+                    ? "bg-[#007acc]/20 text-white border-l-[#0a84ff]"
+                    : "hover:bg-[#23252c] text-[#d4d6dc] border-l-transparent"
                 }`}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -348,7 +348,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
   return (
     <div
-      className="h-full flex flex-col bg-[#161920] select-none relative"
+      className="h-full flex flex-col bg-[#1c1d21] select-none relative ide-panel-enter"
       onClick={() => setContextMenu(null)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -371,8 +371,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         }
       }}
     >
-      <div className="h-9 px-3.5 flex items-center justify-between border-b border-[#252a35] shrink-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
+      <div className="h-8 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8b8f99]">
           Explorer
         </span>
         <div className="flex items-center gap-0.5">
@@ -380,7 +380,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="New File"
             onClick={() => startCreate(selectedFolderId, "text_file")}
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
           >
             <FilePlus className="w-3.5 h-3.5" />
           </button>
@@ -388,7 +388,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="New Folder"
             onClick={() => startCreate(selectedFolderId, "folder")}
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5" />
           </button>
@@ -396,7 +396,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Upload Assets"
             onClick={() => triggerUploadDialog(selectedFolderId)}
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
           </button>
@@ -404,7 +404,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Refresh Explorer"
             onClick={() => void onRefresh()}
-            className="d2-pill d2-pill-ghost p-1.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -427,11 +427,11 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
       <div
         className={`flex-1 overflow-y-auto py-1 ${
-          dragTargetFolderId === "ROOT" ? "outline-1 outline-[#007acc] bg-[#094771]/20" : ""
+          dragTargetFolderId === "ROOT" ? "outline-1 outline-[#0a84ff] bg-[#007acc]/15" : ""
         }`}
       >
         {nodes.length === 0 && !inlineAction ? (
-          <div className="p-4 text-[12px] text-[#858585] leading-relaxed">
+          <div className="p-4 text-[12px] text-[#71747e] leading-relaxed">
             Project is empty. Use the toolbar or right-click to create files in any programming
             language, or drag-and-drop source code and media assets here.
           </div>
@@ -440,14 +440,14 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         )}
       </div>
 
-      <div className="px-3.5 py-2 border-t border-[#252a35] text-[10px] text-[#64748b]">
-        Drag &amp; drop source code (any language) or assets
+      <div className="px-3 py-1.5 border-t border-[#2b2d34] text-[10px] text-[#6d707a]">
+        Drag &amp; drop source code or assets
       </div>
 
       {contextMenu && (
         <div
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-50 w-44 d2-panel p-1 text-[12px] text-[#cbd5e1]"
+          className="fixed z-50 w-44 ide-window ide-popover-enter p-1 text-[12px] text-[#d4d6dc]"
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -459,7 +459,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               startCreate(targetParent, "text_file");
             }}
-            className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-[#232936] hover:text-white cursor-pointer transition-colors"
+            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
             New File
           </button>
@@ -472,7 +472,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               startCreate(targetParent, "folder");
             }}
-            className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-[#232936] hover:text-white cursor-pointer transition-colors"
+            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
             New Folder
           </button>
@@ -485,17 +485,17 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               triggerUploadDialog(targetParent);
             }}
-            className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-[#232936] hover:text-white cursor-pointer transition-colors"
+            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
             Upload
           </button>
           {contextMenu.targetNode && (
             <>
-              <div className="my-1 border-t border-[#252a35]" />
+              <div className="my-1 border-t border-[#2b2d34]" />
               <button
                 type="button"
                 onClick={() => startRename(contextMenu.targetNode!)}
-                className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-[#232936] hover:text-white cursor-pointer transition-colors"
+                className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
               >
                 Rename
               </button>
@@ -506,7 +506,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   setContextMenu(null);
                   void onDeleteNode(node.id);
                 }}
-                className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-red-900/45 text-[#fca5a5] hover:text-white cursor-pointer transition-colors"
+                className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#da3633] text-[#ffa198] hover:text-white cursor-pointer transition-colors"
               >
                 Delete
               </button>

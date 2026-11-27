@@ -484,26 +484,26 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
   const promptPath = activeTab.cwd ? `~/${activeTab.cwd}` : `~/${projectName}`;
 
   return (
-    <div className="flex-1 min-h-0 h-full flex bg-[#0d1016] text-[#e2e8f0] overflow-hidden">
+    <div className="flex-1 min-h-0 h-full flex bg-[#131417] text-[#ededef] overflow-hidden">
       {/* Main Interactive Shell Viewport */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Terminal Controls Bar */}
-        <div className="h-7 px-3 bg-[#12151c] border-b border-[#222732] flex items-center justify-between text-[11px] shrink-0">
+        <div className="h-7 px-3 bg-[#1b1c20] border-b border-[#2b2d34] flex items-center justify-between text-[11px] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
                 activeTab.running
-                  ? "bg-amber-400 animate-pulse"
+                  ? "bg-[#ff9f0a] animate-pulse"
                   : activeTab.ready && socketConnected
-                  ? "bg-[#34d399]"
-                  : "bg-[#64748b]"
+                  ? "bg-[#30d158]"
+                  : "bg-[#6d707a]"
               }`}
             />
-            <span className="font-mono text-[#cbd5e1] truncate">
+            <span className="font-mono text-[#d4d6dc] truncate">
               {activeTab.label} — {promptPath}
             </span>
             {activeTab.running && (
-              <span className="text-[10px] font-mono text-amber-300 px-1.5 py-0 rounded bg-amber-500/10 border border-amber-400/25">
+              <span className="text-[10px] font-mono text-[#ffd180] px-1.5 py-0 ide-badge bg-[#ff9f0a]/10 border border-[#ff9f0a]/30">
                 Running
               </span>
             )}
@@ -515,7 +515,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 type="button"
                 onClick={() => executeCommandInTab(activeTab.id, runnableCommand)}
                 title={`Run ${activeNode.name} in terminal`}
-                className="d2-pill d2-pill-active px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                className="ide-btn ide-btn-active px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <Play className="w-2.5 h-2.5" />
                 Run {activeNode.name}
@@ -527,7 +527,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 type="button"
                 onClick={() => socket?.emit("terminal:signal", { termId: activeTab.id, signal: "SIGINT" })}
                 title="Interrupt Running Process (Ctrl+C)"
-                className="d2-pill d2-pill-danger px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                className="ide-btn ide-btn-danger px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <Square className="w-2.5 h-2.5" />
                 Stop (^C)
@@ -539,7 +539,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
               onClick={handleAddTerminal}
               disabled={tabs.length >= MAX_TABS}
               title="New Terminal (Ctrl+Shift+`)"
-              className="d2-pill d2-pill-ghost disabled:opacity-35 p-1 cursor-pointer sm:hidden"
+              className="ide-btn ide-btn-ghost disabled:opacity-35 p-1 cursor-pointer sm:hidden"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -550,7 +550,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 setTabs((prev) => prev.map((t) => (t.id === activeTab.id ? { ...t, lines: [] } : t)))
               }
               title="Clear Terminal (Ctrl+L)"
-              className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost p-1 cursor-pointer"
             >
               <Ban className="w-3 h-3" />
             </button>
@@ -559,7 +559,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
               type="button"
               onClick={onToggleMaximize}
               title={isMaximized ? "Restore Panel Size" : "Maximize Terminal Panel"}
-              className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost p-1 cursor-pointer"
             >
               {isMaximized ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
             </button>
@@ -603,15 +603,15 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
           {/* Live Prompt / Stdin Input Row */}
           <div className="flex items-center gap-1.5 mt-0.5">
             {activeTab.running ? (
-              <span className="text-amber-300 shrink-0 text-[11px] font-semibold select-none">
+              <span className="text-[#ffd180] shrink-0 text-[11px] font-semibold select-none">
                 stdin &rsaquo;
               </span>
             ) : (
               <span className="shrink-0 select-none">
-                <span className="text-[#34d399] font-semibold">{username}@anvil</span>
-                <span className="text-[#64748b]">:</span>
-                <span className="text-[#38bdf8]">{promptPath}</span>
-                <span className="text-[#94a3b8] ml-1">$</span>
+                <span className="text-[#30d158] font-semibold">{username}@anvil</span>
+                <span className="text-[#6d707a]">:</span>
+                <span className="text-[#6cb6ff]">{promptPath}</span>
+                <span className="text-[#8b8f99] ml-1">$</span>
               </span>
             )}
             <input
@@ -635,7 +635,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                   ? "Enter command (e.g. ls, python3 main.py, node main.js)..."
                   : "Connecting shell..."
               }
-              className="flex-1 min-w-0 bg-transparent text-[#f8fafc] placeholder:text-[#475569] focus:outline-none font-mono text-[12.5px] caret-[#38bdf8]"
+              className="flex-1 min-w-0 bg-transparent text-[#ffffff] placeholder:text-[#555863] focus:outline-none font-mono text-[12.5px] caret-[#0a84ff]"
             />
           </div>
           <div ref={scrollEndRef} />
@@ -643,10 +643,10 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
       </div>
 
       {/* VS Code-style Right Terminal Instances Sidebar */}
-      <aside className="w-44 shrink-0 border-l border-[#222732] bg-[#12151b] hidden sm:flex flex-col">
-        <div className="h-7 px-2.5 border-b border-[#222732] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#7b8799]">
+      <aside className="w-44 shrink-0 border-l border-[#2b2d34] bg-[#18191d] hidden sm:flex flex-col">
+        <div className="h-7 px-2.5 border-b border-[#2b2d34] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b8f99]">
           <span className="flex items-center gap-1.5">
-            <SquareTerminal className="w-3 h-3 text-[#38bdf8]" />
+            <SquareTerminal className="w-3 h-3 text-[#0a84ff]" />
             Shells ({tabs.length}/{MAX_TABS})
           </span>
           <button
@@ -654,13 +654,13 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
             onClick={handleAddTerminal}
             disabled={tabs.length >= MAX_TABS}
             title="New Terminal (Ctrl+Shift+`)"
-            className="d2-pill d2-pill-ghost disabled:opacity-35 p-0.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost disabled:opacity-35 p-0.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+        <div className="flex-1 overflow-y-auto py-1 space-y-0.5">
           {tabs.map((tab) => {
             const isSelected = tab.id === activeTab.id;
             return (
@@ -670,21 +670,21 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                   setActiveTabId(tab.id);
                   setTimeout(() => inputRef.current?.focus(), 20);
                 }}
-                className={`group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-mono cursor-pointer transition-colors ${
+                className={`group flex items-center justify-between gap-1.5 px-2.5 py-1 text-[11px] font-mono cursor-pointer border-l-2 transition-colors ${
                   isSelected
-                    ? "bg-[#0ea5e9]/15 border border-[#0ea5e9]/35 text-white"
-                    : "hover:bg-[#1a1f28] text-[#94a3b8] border border-transparent"
+                    ? "bg-[#23262f] border-l-[#0a84ff] text-white"
+                    : "hover:bg-[#1f2128] border-l-transparent text-[#8b8f99]"
                 }`}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
                   <TerminalIcon
                     className={`w-3 h-3 shrink-0 ${
-                      tab.running ? "text-amber-400" : isSelected ? "text-[#38bdf8]" : "text-[#64748b]"
+                      tab.running ? "text-[#ff9f0a]" : isSelected ? "text-[#6cb6ff]" : "text-[#6d707a]"
                     }`}
                   />
                   <span className="truncate">{tab.label}</span>
                   {tab.cwd && (
-                    <span className="text-[9px] text-[#64748b] truncate">/{tab.cwd}</span>
+                    <span className="text-[9px] text-[#6d707a] truncate">/{tab.cwd}</span>
                   )}
                 </div>
                 <button
@@ -694,7 +694,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                     handleKillTerminal(tab.id);
                   }}
                   title="Kill Terminal"
-                  className="opacity-60 group-hover:opacity-100 p-0.5 rounded hover:bg-red-900/40 text-[#94a3b8] hover:text-[#fca5a5] cursor-pointer shrink-0"
+                  className="opacity-50 group-hover:opacity-100 p-0.5 rounded-[3px] hover:bg-[#3c1e1e] text-[#8b8f99] hover:text-[#ffa198] cursor-pointer shrink-0 transition-opacity"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>

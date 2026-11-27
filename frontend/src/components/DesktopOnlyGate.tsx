@@ -73,49 +73,49 @@ export const DesktopOnlyGate: React.FC<DesktopOnlyGateProps> = ({ children }) =>
 
   if (isMobile) {
     return (
-      <div className="fixed inset-0 z-[99999] bg-[#101217] text-[#e2e8f0] flex flex-col items-center justify-center p-6 select-none font-sans overflow-hidden">
+      <div className="fixed inset-0 z-[99999] bg-[#141518] text-[#ededef] flex flex-col items-center justify-center p-6 select-none font-sans overflow-hidden">
         <AnvilStudioBackdrop />
 
-        <div className="relative z-10 w-full max-w-sm d2-panel p-6 text-center space-y-5">
+        <div className="relative z-10 w-full max-w-sm ide-window ide-sheet-enter p-6 text-center space-y-5">
           {/* Logo */}
-          <div className="flex justify-center pb-2">
+          <div className="flex justify-center pb-1">
             <AnvilWordmark size="md" />
           </div>
 
           {/* Visual icon badge */}
           <div className="flex items-center justify-center">
-            <div className="relative w-20 h-20 rounded-2xl bg-[#12151b] border border-[#262c38] flex items-center justify-center shadow-inner">
-              <Smartphone className="w-9 h-9 text-[#64748b]" />
-              <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#451a1a] border border-[#ef4444]/40 flex items-center justify-center">
-                <MonitorX className="w-3.5 h-3.5 text-[#fca5a5]" />
+            <div className="relative w-16 h-16 rounded-lg bg-[#17181c] border border-[#2b2d34] flex items-center justify-center">
+              <Smartphone className="w-8 h-8 text-[#6d707a]" />
+              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-md bg-[#3c1818] border border-[#f85149]/45 flex items-center justify-center">
+                <MonitorX className="w-3.5 h-3.5 text-[#ffa198]" />
               </div>
             </div>
           </div>
 
           {/* Headline & Explanation */}
-          <div className="space-y-2">
-            <h1 className="text-[17px] font-bold text-white tracking-tight">
+          <div className="space-y-1.5">
+            <h1 className="text-[16px] font-semibold text-white tracking-tight">
               Desktop Computer Required
             </h1>
-            <p className="text-[12px] text-[#94a3b8] leading-relaxed">
-              <span className="text-white font-medium">{APP_NAME}</span> is a full-featured collaborative cloud IDE designed exclusively for laptops and desktop workstations.
+            <p className="text-[12px] text-[#8b8f99] leading-relaxed">
+              <span className="text-white font-medium">{APP_NAME}</span> is a collaborative cloud IDE designed exclusively for laptops and desktop workstations.
             </p>
           </div>
 
           {/* Desktop site warning box */}
-          <div className="d2-card p-3.5 text-left space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#fca5a5]">
+          <div className="ide-card p-3.5 text-left space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#ffa198]">
               <MonitorX className="w-3.5 h-3.5 shrink-0" />
               <span>Mobile devices unsupported</span>
             </div>
-            <p className="text-[11px] text-[#7b8799] leading-normal">
+            <p className="text-[11px] text-[#7b7f8a] leading-normal">
               Mobile phones and mobile &ldquo;Desktop Site&rdquo; modes cannot accommodate Monaco code editing, multi-pane docking, and real-time canvas preview.
             </p>
           </div>
 
           {/* Action guidance */}
-          <div className="pt-2 border-t border-[#242934] flex items-center justify-center gap-2 text-[11px] text-[#7b8799]">
-            <Laptop className="w-4 h-4 text-[#38bdf8]" />
+          <div className="pt-2 border-t border-[#2b2d34] flex items-center justify-center gap-2 text-[11px] text-[#8b8f99]">
+            <Laptop className="w-4 h-4 text-[#0a84ff]" />
             <span>Please open on macOS, Windows, or Linux.</span>
           </div>
         </div>

@@ -111,10 +111,10 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#111318] text-[#cbd5e1]">
+    <div className="h-full flex flex-col bg-[#16171a] text-[#d4d6dc]">
       {/* Filter Bar */}
-      <div className="px-3 py-2 border-b border-[#252a35] bg-[#151820] flex items-center justify-between gap-2 shrink-0 flex-wrap">
-        <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="px-3 py-1.5 border-b border-[#2b2d34] bg-[#1b1c20] flex items-center justify-between gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1 text-[11px]">
           {(
             [
               ["open", "Open"],
@@ -127,10 +127,10 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`d2-pill px-2.5 py-0.5 cursor-pointer ${
+              className={`ide-btn px-2.5 py-0.5 cursor-pointer ${
                 filter === key
-                  ? "d2-pill-primary"
-                  : "d2-pill-secondary"
+                  ? "ide-btn-active"
+                  : "ide-btn-ghost"
               }`}
             >
               {label}
@@ -140,7 +140,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
 
         {!compact && activeNode && activeNode.nodeType !== "folder" && (
           <form onSubmit={handlePostNew} className="flex items-center gap-1.5 flex-1 max-w-2xl">
-            <span className="text-[11px] text-[#7b8799] font-mono truncate max-w-[140px]">
+            <span className="text-[11px] text-[#8b8f99] font-mono truncate max-w-[140px]">
               {activeNode.name}
             </span>
             {activeNode.nodeType === "text_file" && (
@@ -150,7 +150,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                 value={lineInput}
                 onChange={(e) => setLineInput(e.target.value)}
                 placeholder="Ln"
-                className="w-14 d2-input px-2 py-1 text-[11px] font-mono"
+                className="w-14 ide-input px-2 py-0.5 text-[11px] font-mono"
               />
             )}
             <input
@@ -158,12 +158,12 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
               placeholder={`Pin comment on ${activeNode.name}...`}
-              className="flex-1 min-w-0 d2-input px-2.5 py-1 text-[12px]"
+              className="flex-1 min-w-0 ide-input px-2.5 py-0.5 text-[12px]"
             />
             <button
               type="submit"
               disabled={busy || !newBody.trim()}
-              className="d2-pill d2-pill-primary disabled:opacity-50 px-3 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+              className="ide-btn ide-btn-primary disabled:opacity-50 px-2.5 py-0.5 text-[11px] flex items-center gap-1 cursor-pointer"
             >
               <Send className="w-3 h-3" />
               Pin
@@ -175,7 +175,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
       {/* Thread List */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
         {filteredRoots.length === 0 ? (
-          <div className="p-4 text-[12px] text-[#7b8799] flex items-center gap-2">
+          <div className="p-4 text-[12px] text-[#71747e] flex items-center gap-2">
             <MessageSquare className="w-4 h-4" />
             <span>
               No comments match this filter. Open a file or asset and pin a comment to collaborate.
@@ -188,7 +188,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
             return (
               <div
                 key={root.id}
-                className={`d2-card p-3 ${
+                className={`ide-card p-3 ${
                   root.resolved ? "opacity-65" : ""
                 }`}
               >
@@ -199,15 +199,15 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                     className="text-left group cursor-pointer min-w-0"
                   >
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-mono text-[#7dd3fc] group-hover:underline">
+                      <span className="text-[11px] font-mono text-[#6cb6ff] group-hover:underline">
                         {root.nodePath ?? root.node?.name ?? "file"}
                         {root.lineNumber ? `:${root.lineNumber}` : " (asset)"}
                       </span>
-                      <span className="text-[11px] text-[#7b8799]">
-                        by <strong className="text-[#e2e8f0]">{root.author?.username ?? "Member"}</strong>
+                      <span className="text-[11px] text-[#8b8f99]">
+                        by <strong className="text-[#ededef]">{root.author?.username ?? "Member"}</strong>
                       </span>
                       {root.resolved && (
-                        <span className="text-[10px] px-2 py-0 rounded-full bg-[#10b981]/15 text-[#34d399] border border-[#10b981]/35">
+                        <span className="text-[10px] px-1.5 py-0 ide-badge bg-[#30d158]/15 text-[#6ee799] border border-[#30d158]/35">
                           Resolved
                         </span>
                       )}
@@ -219,12 +219,12 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                       type="button"
                       onClick={() => void onToggleResolve(root.id, !root.resolved)}
                       title={root.resolved ? "Reopen thread" : "Resolve thread"}
-                      className="d2-pill d2-pill-secondary text-[11px] px-2.5 py-0.5 flex items-center gap-1 cursor-pointer"
+                      className="ide-btn ide-btn-secondary text-[11px] px-2 py-0.5 flex items-center gap-1 cursor-pointer"
                     >
                       {root.resolved ? (
-                        <CheckCircle2 className="w-3 h-3 text-[#34d399]" />
+                        <CheckCircle2 className="w-3 h-3 text-[#30d158]" />
                       ) : (
-                        <Circle className="w-3 h-3 text-[#7b8799]" />
+                        <Circle className="w-3 h-3 text-[#8b8f99]" />
                       )}
                       {root.resolved ? "Reopen" : "Resolve"}
                     </button>
@@ -232,7 +232,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setReplyingToId(replyingToId === root.id ? null : root.id)}
-                      className="d2-pill d2-pill-secondary text-[11px] px-2.5 py-0.5 cursor-pointer"
+                      className="ide-btn ide-btn-secondary text-[11px] px-2 py-0.5 cursor-pointer"
                     >
                       Reply
                     </button>
@@ -290,12 +290,12 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                       value={replyBody}
                       onChange={(e) => setReplyBody(e.target.value)}
                       placeholder="Write a reply..."
-                      className="flex-1 d2-input px-2.5 py-1 text-[12px]"
+                      className="flex-1 ide-input px-2.5 py-1 text-[12px]"
                     />
                     <button
                       type="submit"
                       disabled={busy || !replyBody.trim()}
-                      className="d2-pill d2-pill-primary disabled:opacity-50 px-3 py-1 text-[11px] cursor-pointer"
+                      className="ide-btn ide-btn-primary disabled:opacity-50 px-3 py-1 text-[11px] cursor-pointer"
                     >
                       Reply
                     </button>

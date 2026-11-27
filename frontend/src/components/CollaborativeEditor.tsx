@@ -360,12 +360,12 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
 
   if (isBinary) {
     return (
-      <div className="h-full flex flex-col bg-[#111318]">
-        <div className="h-9 px-3.5 border-b border-[#252a35] bg-[#161920] flex items-center justify-between text-[12px] shrink-0">
-          <div className="flex items-center gap-2 font-mono text-[#e2e8f0]">
+      <div className="h-full flex flex-col bg-[#16171a]">
+        <div className="h-8 px-3 border-b border-[#2b2d34] bg-[#1c1d21] flex items-center justify-between text-[12px] shrink-0">
+          <div className="flex items-center gap-2 font-mono text-[#ededef]">
             <span>{node.relativePath}</span>
             {imgDimensions && (
-              <span className="text-[11px] text-[#7b8799]">
+              <span className="text-[11px] text-[#8b8f99]">
                 {imgDimensions.w} × {imgDimensions.h}px
               </span>
             )}
@@ -377,7 +377,7 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.25).toFixed(2))))}
                   title="Zoom Out"
-                  className="d2-pill d2-pill-secondary p-1.5 cursor-pointer"
+                  className="ide-btn ide-btn-secondary p-1 cursor-pointer"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
@@ -388,7 +388,7 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
                   type="button"
                   onClick={() => setZoom((z) => Math.min(8, Number((z + 0.25).toFixed(2))))}
                   title="Zoom In"
-                  className="d2-pill d2-pill-secondary p-1.5 cursor-pointer"
+                  className="ide-btn ide-btn-secondary p-1 cursor-pointer"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
@@ -396,17 +396,17 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
                   type="button"
                   onClick={() => setZoom(1)}
                   title="Reset Zoom"
-                  className="d2-pill d2-pill-secondary p-1.5 cursor-pointer"
+                  className="ide-btn ide-btn-secondary p-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setCheckerboard((c) => !c)}
-                  className={`d2-pill px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer ${
+                  className={`ide-btn px-2 py-1 text-[11px] flex items-center gap-1 cursor-pointer ${
                     checkerboard
-                      ? "d2-pill-active"
-                      : "d2-pill-secondary"
+                      ? "ide-btn-active"
+                      : "ide-btn-secondary"
                   }`}
                 >
                   <Grid className="w-3 h-3" />
@@ -417,7 +417,7 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
             <button
               type="button"
               onClick={() => onRequestPinComment(node.id, null)}
-              className="d2-pill d2-pill-primary px-3 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+              className="ide-btn ide-btn-primary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
             >
               <MessageSquarePlus className="w-3.5 h-3.5" />
               Pin Comment
@@ -427,12 +427,12 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
 
         <div
           className={`flex-1 overflow-auto flex items-center justify-center p-6 ${
-            isImageFile(node.name) && checkerboard ? "checkerboard-bg" : "bg-[#111318]"
+            isImageFile(node.name) && checkerboard ? "checkerboard-bg" : "bg-[#16171a]"
           }`}
         >
-          {assetError && <div className="text-[12px] text-[#fca5a5]">{assetError}</div>}
+          {assetError && <div className="text-[12px] text-[#ffa198]">{assetError}</div>}
           {!assetError && !assetUrl && (
-            <div className="text-[12px] text-[#7b8799]">Loading asset...</div>
+            <div className="text-[12px] text-[#8b8f99]">Loading asset...</div>
           )}
 
           {assetUrl && isImageFile(node.name) && (
@@ -453,7 +453,7 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
           )}
 
           {assetUrl && isAudioFile(node.name) && (
-            <div className="w-full max-w-md d2-panel p-5 space-y-4">
+            <div className="w-full max-w-md ide-window ide-sheet-enter p-5 space-y-4">
               <div className="text-[13px] font-medium text-white font-mono truncate">
                 {node.name}
               </div>
@@ -479,7 +479,7 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
                       setPlaying(true);
                     }
                   }}
-                  className="d2-pill d2-pill-primary p-2 cursor-pointer"
+                  className="ide-btn ide-btn-primary p-2 cursor-pointer"
                 >
                   {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 </button>
@@ -497,17 +497,17 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
                     }
                     setAudioCurrentTime(next);
                   }}
-                  className="flex-1 accent-[#0ea5e9] cursor-pointer"
+                  className="flex-1 accent-[#0a84ff] cursor-pointer"
                 />
 
-                <span className="font-mono text-[11px] text-[#cbd5e1] w-20 text-right">
+                <span className="font-mono text-[11px] text-[#d4d6dc] w-20 text-right">
                   {formatDuration(audioCurrentTime)} / {formatDuration(audioDuration)}
                 </span>
 
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className="d2-pill d2-pill-secondary p-1.5 cursor-pointer"
+                  className="ide-btn ide-btn-secondary p-1.5 cursor-pointer"
                 >
                   {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 </button>
@@ -517,10 +517,10 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
 
           {assetUrl && isFontFile(node.name) && (
             <div
-              className="max-w-xl d2-panel p-6 space-y-4 text-white"
+              className="max-w-xl ide-window ide-sheet-enter p-6 space-y-4 text-white"
               style={{ fontFamily: fontFamilyName ?? "inherit" }}
             >
-              <div className="text-[11px] font-sans uppercase tracking-wider text-[#7b8799]">
+              <div className="text-[11px] font-sans uppercase tracking-wider text-[#8b8f99]">
                 Font Preview · {node.name}
               </div>
               <div className="text-2xl">The quick brown fox jumps over the lazy dog.</div>
@@ -536,17 +536,17 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
   const languageLabel = formatLanguageLabel(languageId, node.name);
 
   return (
-    <div className="h-full flex flex-col bg-[#111318]">
-      <div className="h-7 px-3.5 border-b border-[#252a35] bg-[#14171e] flex items-center justify-between text-[11px] text-[#7b8799] shrink-0">
+    <div className="h-full flex flex-col bg-[#16171a]">
+      <div className="h-7 px-3 border-b border-[#2b2d34] bg-[#18191d] flex items-center justify-between text-[11px] text-[#8b8f99] shrink-0">
         <span className="font-mono truncate">{node.relativePath}</span>
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="text-[10px] font-mono px-2 py-0 rounded-full bg-[#1d222c] border border-[#2a303d] text-[#cbd5e1]">
+          <span className="text-[10px] font-mono px-1.5 py-0 ide-badge bg-[#23252c] border border-[#323540] text-[#d4d6dc]">
             {languageLabel}
           </span>
           <button
             type="button"
             onClick={() => onRequestPinComment(node.id, currentLine)}
-            className="text-[#7dd3fc] hover:text-white flex items-center gap-1 cursor-pointer"
+            className="text-[#6cb6ff] hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             Pin Comment (Ln {currentLine})
@@ -557,17 +557,17 @@ export const CollaborativeEditor: React.FC<CollaborativeEditorProps> = ({
         <Editor
           key={node.id}
           height="100%"
-          theme="anvil-titanium"
+          theme="anvil-ide"
           beforeMount={(monaco) => {
-            monaco.editor.defineTheme("anvil-titanium", {
+            monaco.editor.defineTheme("anvil-ide", {
               base: "vs-dark",
               inherit: true,
               rules: [],
               colors: {
-                "editor.background": "#111318",
-                "editorGutter.background": "#111318",
-                "editorLineHighlightBackground": "#191d26",
-                "minimap.background": "#111318",
+                "editor.background": "#16171a",
+                "editorGutter.background": "#16171a",
+                "editorLineHighlightBackground": "#1e2026",
+                "minimap.background": "#16171a",
               },
             });
           }}

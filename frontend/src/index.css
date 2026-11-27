@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: dark;
-  --vscode-editor-bg: #111318;
-  --vscode-sidebar-bg: #161920;
-  --vscode-activitybar-bg: #12151b;
-  --vscode-titlebar-bg: #161920;
-  --vscode-statusbar-bg: #12151b;
-  --vscode-border: #262b35;
-  --vscode-text: #e2e8f0;
-  --vscode-text-muted: #7b8799;
-  --vscode-accent: #0ea5e9;
-  --vscode-list-hover: #1e232c;
-  --vscode-list-active: #232a36;
+  --vscode-editor-bg: #16171a;
+  --vscode-sidebar-bg: #1c1d21;
+  --vscode-activitybar-bg: #18191d;
+  --vscode-titlebar-bg: #18191d;
+  --vscode-statusbar-bg: #18191d;
+  --vscode-border: #2b2d34;
+  --vscode-text: #ededef;
+  --vscode-text-muted: #8b8f99;
+  --vscode-accent: #0a84ff;
+  --vscode-list-hover: #23252c;
+  --vscode-list-active: #272b35;
 }
 
 * {
@@ -26,9 +26,9 @@ body,
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #101217;
-  color: #e2e8f0;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Ubuntu, sans-serif;
+  background-color: #141518;
+  color: #ededef;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
 }
@@ -263,219 +263,275 @@ pre,
 }
 
 /* ============================================================================
-   Design 2: Precision Minimalist IDE
-   Matte titanium slate surfaces, subtle dot-grid matrix, clean pill controls.
+   VS Code Dark Modern x Apple Xcode Precision IDE Tokens & Animations
+   Sharp architectural surfaces, hairline borders, micro-radius controls.
    ============================================================================ */
+@keyframes ideBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ideSheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes idePopoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes idePanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ideToastEnter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @layer components {
-  .d2-dot-grid {
-    background-color: #101217;
+  .ide-backdrop-enter {
+    animation: ideBackdropEnter 150ms ease-out forwards;
+  }
+
+  .ide-sheet-enter {
+    animation: ideSheetEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .ide-popover-enter {
+    transform-origin: top right;
+    animation: idePopoverEnter 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .ide-panel-enter {
+    animation: idePanelEnter 165ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .ide-toast-enter {
+    animation: ideToastEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .ide-canvas {
+    background-color: #141518;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(14, 165, 233, 0.08), transparent 68%),
-      radial-gradient(circle, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px;
-    background-position: 0 0, 12px 12px;
+      linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 
-  .d2-panel {
-    border-radius: 1rem;
-    background: linear-gradient(180deg, rgba(26, 30, 38, 0.96) 0%, rgba(21, 24, 31, 0.98) 100%);
-    border: 1px solid #282d38;
+  .ide-window {
+    border-radius: 8px;
+    background-color: #1c1d22;
+    border: 1px solid #30323a;
     box-shadow:
-      0 22px 48px -14px rgba(0, 0, 0, 0.65),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(12px);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+      0 20px 50px -12px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color 140ms ease;
   }
 
-  .d2-panel-hover:hover {
-    border-color: #384152;
-    box-shadow:
-      0 24px 52px -14px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  .ide-window-hover:hover {
+    border-color: #3e414c;
   }
 
-  .d2-card {
-    border-radius: 0.75rem;
-    background: #12151b;
-    border: 1px solid #242934;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-    transition: border-color 160ms ease, background-color 160ms ease;
+  .ide-card {
+    border-radius: 6px;
+    background-color: #17181c;
+    border: 1px solid #2b2d34;
+    transition: border-color 140ms ease, background-color 140ms ease;
   }
 
-  .d2-card-cyan {
-    border-color: rgba(14, 165, 233, 0.55);
-    background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #12161e 100%);
-    box-shadow:
-      0 0 0 1px rgba(14, 165, 233, 0.14),
-      inset 0 1px 0 rgba(56, 189, 248, 0.12);
+  .ide-card-active {
+    border-color: rgba(10, 132, 255, 0.55);
+    background-color: rgba(10, 132, 255, 0.06);
   }
 
-  .d2-card-pro {
-    border-color: rgba(139, 92, 246, 0.65);
-    background: linear-gradient(180deg, rgba(139, 92, 246, 0.11) 0%, #14131d 100%);
-    box-shadow:
-      0 8px 28px -8px rgba(124, 58, 237, 0.25),
-      inset 0 1px 0 rgba(196, 181, 253, 0.14);
+  .ide-card-pro {
+    border-color: rgba(94, 92, 230, 0.65);
+    background-color: rgba(94, 92, 230, 0.08);
   }
 
-  .d2-card-pro-idle {
-    border-color: rgba(139, 92, 246, 0.35);
-    background: linear-gradient(180deg, rgba(139, 92, 246, 0.05) 0%, #12151b 100%);
+  .ide-card-pro-idle {
+    border-color: #2f3142;
+    background-color: #17181c;
   }
 
-  .d2-card-pro-idle:hover {
-    border-color: rgba(167, 139, 250, 0.7);
+  .ide-card-pro-idle:hover {
+    border-color: rgba(94, 92, 230, 0.65);
   }
 
-  .d2-card-gold {
-    border-color: rgba(245, 158, 11, 0.38);
-    background: linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(18, 21, 27, 0.9) 100%);
+  .ide-card-gold {
+    border-color: rgba(210, 153, 34, 0.45);
+    background-color: rgba(210, 153, 34, 0.08);
   }
 
-  .d2-card-danger {
-    border-color: rgba(239, 68, 68, 0.45);
-    background: rgba(127, 29, 29, 0.35);
-    color: #fca5a5;
+  .ide-card-danger {
+    border-color: rgba(248, 81, 73, 0.45);
+    background-color: rgba(130, 29, 29, 0.25);
+    color: #ffa198;
   }
 
-  .d2-card-success {
-    border-color: rgba(16, 185, 129, 0.45);
-    background: rgba(6, 78, 59, 0.38);
-    color: #6ee7b7;
+  .ide-card-success {
+    border-color: rgba(48, 209, 88, 0.42);
+    background-color: rgba(21, 90, 48, 0.24);
+    color: #6ee799;
   }
 
-  .d2-card-warning {
-    border-color: rgba(245, 158, 11, 0.45);
-    background: rgba(120, 53, 15, 0.35);
-    color: #fde68a;
+  .ide-card-warning {
+    border-color: rgba(255, 159, 10, 0.45);
+    background-color: rgba(120, 72, 12, 0.24);
+    color: #ffd180;
   }
 
-  /* Clean Pill Controls */
-  .d2-pill {
-    border-radius: 9999px;
+  /* Crisp Native IDE Buttons (Xcode / VS Code Rectangular Geometry) */
+  .ide-btn {
+    border-radius: 5px;
     border: 1px solid transparent;
     transition:
-      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 140ms ease,
-      border-color 140ms ease,
-      box-shadow 160ms ease,
-      color 140ms ease,
-      opacity 140ms ease;
+      transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      opacity 120ms ease;
   }
 
-  .d2-pill:active:not(:disabled) {
-    transform: scale(0.98);
+  .ide-btn:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
-  .d2-pill:focus-visible {
+  .ide-btn:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.45);
   }
 
-  .d2-pill-primary {
-    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
-    border-color: rgba(56, 189, 248, 0.45);
-    color: #ffffff;
-    box-shadow:
-      0 4px 14px -4px rgba(14, 165, 233, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  }
-
-  .d2-pill-primary:hover:not(:disabled) {
-    background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
-    transform: translateY(-0.5px);
-    box-shadow:
-      0 6px 18px -4px rgba(14, 165, 233, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  }
-
-  .d2-pill-pro {
-    background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
-    border-color: rgba(196, 181, 253, 0.45);
-    color: #ffffff;
-    box-shadow:
-      0 4px 14px -4px rgba(139, 92, 246, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  }
-
-  .d2-pill-pro:hover:not(:disabled) {
-    background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 100%);
-    transform: translateY(-0.5px);
-  }
-
-  .d2-pill-secondary {
-    background: #1d212b;
-    border-color: #2d3340;
-    color: #cbd5e1;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-
-  .d2-pill-secondary:hover:not(:disabled) {
-    background: #252a36;
-    border-color: #3c4456;
+  .ide-btn-primary {
+    background-color: #007acc;
+    border-color: #1c8ce0;
     color: #ffffff;
   }
 
-  .d2-pill-ghost {
-    background: transparent;
+  .ide-btn-primary:hover:not(:disabled) {
+    background-color: #1189da;
+    border-color: #369ee6;
+  }
+
+  .ide-btn-pro {
+    background-color: #5e5ce6;
+    border-color: #7472f2;
+    color: #ffffff;
+  }
+
+  .ide-btn-pro:hover:not(:disabled) {
+    background-color: #6c6af0;
+  }
+
+  .ide-btn-secondary {
+    background-color: #25272d;
+    border-color: #343740;
+    color: #d4d6dc;
+  }
+
+  .ide-btn-secondary:hover:not(:disabled) {
+    background-color: #2e3038;
+    border-color: #444854;
+    color: #ffffff;
+  }
+
+  .ide-btn-ghost {
+    background-color: transparent;
     border-color: transparent;
-    color: #94a3b8;
+    color: #8b8f99;
   }
 
-  .d2-pill-ghost:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
+  .ide-btn-ghost:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.07);
+    color: #ededef;
   }
 
-  .d2-pill-active {
-    background: rgba(14, 165, 233, 0.16);
-    border-color: rgba(56, 189, 248, 0.45);
-    color: #7dd3fc;
+  .ide-btn-active {
+    background-color: rgba(10, 132, 255, 0.16);
+    border-color: rgba(10, 132, 255, 0.45);
+    color: #6cb6ff;
   }
 
-  .d2-pill-active:hover:not(:disabled) {
-    background: rgba(14, 165, 233, 0.24);
+  .ide-btn-active:hover:not(:disabled) {
+    background-color: rgba(10, 132, 255, 0.24);
     color: #ffffff;
   }
 
-  .d2-pill-success {
-    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-    border-color: rgba(52, 211, 153, 0.45);
+  .ide-btn-success {
+    background-color: #238636;
+    border-color: #2ea043;
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 
-  .d2-pill-danger {
-    background: rgba(153, 27, 27, 0.35);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: #fca5a5;
+  .ide-btn-success:hover:not(:disabled) {
+    background-color: #2ea043;
   }
 
-  .d2-pill-danger:hover:not(:disabled) {
-    background: rgba(185, 28, 28, 0.6);
-    border-color: rgba(248, 113, 113, 0.65);
+  .ide-btn-danger {
+    background-color: rgba(248, 81, 73, 0.12);
+    border-color: rgba(248, 81, 73, 0.35);
+    color: #ffa198;
+  }
+
+  .ide-btn-danger:hover:not(:disabled) {
+    background-color: rgba(218, 54, 51, 0.72);
+    border-color: rgba(255, 123, 114, 0.65);
     color: #ffffff;
   }
 
   /* Precision Recessed Inputs */
-  .d2-input {
-    border-radius: 0.625rem;
-    background-color: #0e1116;
-    border: 1px solid #272c37;
-    color: #f1f5f9;
-    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  .ide-input {
+    border-radius: 5px;
+    background-color: #111215;
+    border: 1px solid #2e3038;
+    color: #ededef;
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
   }
 
-  .d2-input::placeholder {
-    color: #64748b;
+  .ide-input::placeholder {
+    color: #60646e;
   }
 
-  .d2-input:focus {
+  .ide-input:focus {
     outline: none;
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
-    background-color: #11151c;
+    border-color: #0a84ff;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.18);
+    background-color: #131519;
+  }
+
+  .ide-badge {
+    border-radius: 4px;
   }
 }
 
@@ -484,7 +540,12 @@ pre,
   .anvil-body-recoil,
   .anvil-impact-flash,
   .anvil-shockwave-ring,
-  .anvil-spark {
+  .anvil-spark,
+  .ide-backdrop-enter,
+  .ide-sheet-enter,
+  .ide-popover-enter,
+  .ide-panel-enter,
+  .ide-toast-enter {
     animation: none !important;
   }
 }
