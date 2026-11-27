@@ -25,28 +25,93 @@ export function getWsBaseUrl(): string {
   return `${proto}//${window.location.host}/yjs`;
 }
 
-export async function getIdToken(forceRefresh = false): Promise<string> {
+export async function getIdToken(forceRefresh = false, timeoutMs = 10_000): Promise<string> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("You are not signed in.");
   }
-  return user.getIdToken(forceRefresh);
+  if (!timeoutMs || timeoutMs <= 0) {
+    return user.getIdToken(forceRefresh);
+  }
+  let timerId: number | undefined;
+  try {
+    return await Promise.race([
+      user.getIdToken(forceRefresh),
+      new Promise<never>((_, reject) => {
+        timerId = window.setTimeout(() => {
+          reject(
+            Object.assign(new Error("Timed out waiting for Firebase authentication token."), {
+              isTimeout: true,
+            })
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+  }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, authRequired = true): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  authRequired = true,
+  timeoutMs = 15_000
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (authRequired) {
-    const token = await getIdToken();
+    const token = await getIdToken(false, timeoutMs);
     headers.set("Authorization", `Bearer ${token}`);
   }
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(apiUrl(path), {
-    ...init,
-    headers,
-  });
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  let timedOut = false;
+  const timerId =
+    timeoutMs > 0
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : undefined;
+
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw Object.assign(
+        new Error("Timed out connecting to the Anvil server. Ensure the backend is running."),
+        { isTimeout: true }
+      );
+    }
+    throw err;
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -152,8 +217,8 @@ export const api = {
     });
   },
 
-  getMe(): Promise<{ uid: string; email: string; emailVerified: boolean; user: AnvilUser | null }> {
-    return request("/api/auth/me");
+  getMe(timeoutMs = 5000): Promise<{ uid: string; email: string; emailVerified: boolean; user: AnvilUser | null }> {
+    return request("/api/auth/me", {}, true, timeoutMs);
   },
 
   listProjects(): Promise<{ projects: AnvilProject[] }> {
@@ -258,7 +323,7 @@ export const api = {
     return request(`/api/projects/${projectId}/nodes/upload`, {
       method: "POST",
       body: form,
-    });
+    }, true, 120_000);
   },
 
   getNodeTextContent(
@@ -394,6 +459,6 @@ export const api = {
     return request(`/api/projects/${projectId}/git/commit-push`, {
       method: "POST",
       body: JSON.stringify(input),
-    });
+    }, true, 120_000);
   },
 };

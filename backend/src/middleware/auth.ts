@@ -6,6 +6,8 @@ export interface AuthContext {
   uid: string;
   email: string;
   emailVerified: boolean;
+  claimRole?: string;
+  claimPlanTier?: string;
 }
 
 declare global {
@@ -32,6 +34,8 @@ export async function verifyTokenString(token: string): Promise<AuthContext> {
     uid: decoded.uid,
     email,
     emailVerified: Boolean(decoded.email_verified),
+    claimRole: typeof decoded.role === "string" ? decoded.role : undefined,
+    claimPlanTier: typeof decoded.planTier === "string" ? decoded.planTier : undefined,
   };
 }
 

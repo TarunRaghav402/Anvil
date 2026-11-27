@@ -1,5 +1,10 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { ANVIL_RING_PARTIALS, anvilSound, buildAnvilStrikeWavDataUri } from "../src/utils/anvilAudio";
+import { DesktopOnlyGate } from "../src/components/DesktopOnlyGate";
+import { IntroSplash, shouldDismissIntro } from "../src/components/IntroSplash";
+import { Lobby } from "../src/components/Lobby";
 
 describe("Anvil intro strike audio synthesizer", () => {
   const originalWindow = (globalThis as Record<string, unknown>).window;
@@ -48,5 +53,64 @@ describe("Anvil intro strike audio synthesizer", () => {
     const bytes = Buffer.from(uri.slice("data:audio/wav;base64,".length), "base64");
     expect(bytes.subarray(0, 4).toString("ascii")).toBe("RIFF");
     expect(bytes.subarray(8, 12).toString("ascii")).toBe("WAVE");
+  });
+
+  it("dismisses intro splash cleanly on skip, auth completion, or auth wait timeout", () => {
+    // Still animating and not skipped: stay visible even if auth is ready
+    expect(
+      shouldDismissIntro({ animComplete: false, authReady: true, skipped: false, timedOut: false })
+    ).toBe(false);
+
+    // Animation completed while auth is still stalled and timeout hasn't fired yet
+    expect(
+      shouldDismissIntro({ animComplete: true, authReady: false, skipped: false, timedOut: false })
+    ).toBe(false);
+
+    // Normal completion: both animation and auth settled
+    expect(
+      shouldDismissIntro({ animComplete: true, authReady: true, skipped: false, timedOut: false })
+    ).toBe(true);
+
+    // User clicked Skip / pressed Escape even when authReady is false
+    expect(
+      shouldDismissIntro({ animComplete: false, authReady: false, skipped: true, timedOut: false })
+    ).toBe(true);
+
+    // Startup auth wait cap elapsed after animation completed so splash never hangs indefinitely
+    expect(
+      shouldDismissIntro({ animComplete: true, authReady: false, skipped: false, timedOut: true })
+    ).toBe(true);
+  });
+
+  it("renders IntroSplash, DesktopOnlyGate, and Lobby cleanly without runtime exceptions", () => {
+    const splashHtml = renderToStaticMarkup(
+      React.createElement(IntroSplash, { authReady: false, onFinish: () => undefined })
+    );
+    expect(splashHtml).toContain("Skip");
+    expect(splashHtml).toContain("ANVIL");
+
+    const lobbyHtml = renderToStaticMarkup(
+      React.createElement(
+        DesktopOnlyGate,
+        null,
+        React.createElement(Lobby, {
+          user: {
+            id: "u1",
+            username: "tarun",
+            usernameLower: "tarun",
+            email: "tarunraghav.in@gmail.com",
+            planTier: "admin",
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+          initialInviteCode: null,
+          bannerNotice: null,
+          onClearNotice: () => undefined,
+          onOpenProject: () => undefined,
+          onSignOut: async () => undefined,
+        })
+      )
+    );
+    expect(lobbyHtml).toContain("Join Live Session");
+    expect(lobbyHtml).toContain("New Cloud Project");
   });
 });

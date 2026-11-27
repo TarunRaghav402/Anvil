@@ -32,19 +32,44 @@ function resolveServerPlanTier(
   );
 }
 
-async function syncFirebasePlanClaim(uid: string, planTier: PlanTier): Promise<string> {
-  let role = "Developer";
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timerId: NodeJS.Timeout | undefined;
   try {
-    const fbUser = await adminAuth.getUser(uid);
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timerId = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timerId !== undefined) clearTimeout(timerId);
+  }
+}
+
+async function syncFirebasePlanClaim(
+  uid: string,
+  planTier: PlanTier,
+  claimHint?: { claimRole?: string; claimPlanTier?: string }
+): Promise<string> {
+  if (claimHint?.claimPlanTier === planTier && claimHint.claimRole) {
+    return claimHint.claimRole;
+  }
+  let role = claimHint?.claimRole || "Developer";
+  try {
+    const fbUser = await withTimeout(adminAuth.getUser(uid), 2500, "adminAuth.getUser");
     const currentClaims = fbUser.customClaims || {};
     if (currentClaims.role) {
       role = String(currentClaims.role);
     }
     if (currentClaims.planTier !== planTier) {
-      await adminAuth.setCustomUserClaims(uid, {
-        ...currentClaims,
-        planTier,
-      });
+      await withTimeout(
+        adminAuth.setCustomUserClaims(uid, {
+          ...currentClaims,
+          planTier,
+        }),
+        2500,
+        "adminAuth.setCustomUserClaims"
+      );
     }
   } catch (err) {
     console.warn("[Anvil Auth] Failed to sync planTier claim in Firebase:", err);
@@ -384,9 +409,9 @@ authRouter.post("/reset-password", strictCodeLimiter, async (req, res, next) => 
 
 authRouter.get("/me", verifyFirebaseToken, async (req, res, next) => {
   try {
-    const { uid, email, emailVerified } = req.auth!;
+    const { uid, email, emailVerified, claimRole, claimPlanTier } = req.auth!;
     let user = await db.getUserById(uid);
-    let role = "Developer";
+    let role = claimRole || "Developer";
 
     if (user) {
       const resolvedTier = resolveServerPlanTier(
@@ -398,11 +423,11 @@ authRouter.get("/me", verifyFirebaseToken, async (req, res, next) => {
         await db.updateUser(uid, { planTier: resolvedTier });
         user = { ...user, planTier: resolvedTier };
       }
-      role = await syncFirebasePlanClaim(uid, resolvedTier);
+      role = await syncFirebasePlanClaim(uid, resolvedTier, { claimRole, claimPlanTier });
       user = { ...user, role } as any;
-    } else {
+    } else if (!claimRole) {
       try {
-        const fbUser = await adminAuth.getUser(uid);
+        const fbUser = await withTimeout(adminAuth.getUser(uid), 2000, "adminAuth.getUser");
         if (fbUser.customClaims?.role) {
           role = String(fbUser.customClaims.role);
         }

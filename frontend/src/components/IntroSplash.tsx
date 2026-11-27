@@ -42,11 +42,23 @@ const SPARKS_STRIKE_2: SparkSpec[] = [
 const STRIKE_1_MS = 765;
 const STRIKE_2_MS = 1300;
 const INTRO_HOLD_MS = 2250;
+const MAX_SPLASH_MS = 4200;
 const FADE_OUT_MS = 450;
+
+export function shouldDismissIntro(state: {
+  animComplete: boolean;
+  authReady: boolean;
+  skipped: boolean;
+  timedOut: boolean;
+}): boolean {
+  return state.skipped || (state.animComplete && (state.authReady || state.timedOut));
+}
 
 export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish }) => {
   const [strikePhase, setStrikePhase] = useState<0 | 1 | 2>(0);
   const [animComplete, setAnimComplete] = useState(false);
+  const [skipped, setSkipped] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
   const [muted, setMuted] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -56,6 +68,8 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
   const finishedOnceRef = useRef(false);
+  const fadeMsRef = useRef(FADE_OUT_MS);
+  fadeMsRef.current = skipped ? 200 : FADE_OUT_MS;
 
   const triggerStrikeSound = useCallback((intensity: number, baseFreqHz: number) => {
     if (mutedRef.current) return;
@@ -109,16 +123,28 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
       setAnimComplete(true);
     }, INTRO_HOLD_MS);
 
+    const tCap = window.setTimeout(() => {
+      setTimedOut(true);
+    }, MAX_SPLASH_MS);
+
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(tDone);
+      window.clearTimeout(tCap);
     };
   }, [triggerStrikeSound]);
 
-  // Begin smooth fade-out once BOTH animation completes (or skipped) and auth state is ready
+  const readyToExit = shouldDismissIntro({
+    animComplete,
+    authReady,
+    skipped,
+    timedOut,
+  });
+
+  // Begin smooth fade-out once animation + auth settle, skipped, or startup cap elapses
   useEffect(() => {
-    if (!animComplete || !authReady) return;
+    if (!readyToExit) return;
     setFadingOut(true);
 
     const tFinish = window.setTimeout(() => {
@@ -126,14 +152,15 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         finishedOnceRef.current = true;
         onFinishRef.current();
       }
-    }, FADE_OUT_MS);
+    }, fadeMsRef.current);
 
     return () => {
       window.clearTimeout(tFinish);
     };
-  }, [animComplete, authReady]);
+  }, [readyToExit]);
 
   const handleSkip = useCallback(() => {
+    setSkipped(true);
     setAnimComplete(true);
   }, []);
 
@@ -330,12 +357,12 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
           <div className="w-52 h-[3px] rounded-full bg-[#1e2430] overflow-hidden mt-2">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#38bdf8] anvil-progress-bar"
-              style={animComplete && !authReady ? { width: "96%" } : undefined}
+              style={animComplete && !readyToExit ? { width: "96%" } : undefined}
             />
           </div>
 
           <div className="h-4 text-[11px] text-[#858585] font-mono">
-            {animComplete && !authReady ? "Connecting to workspace..." : "\u00A0"}
+            {animComplete && !readyToExit ? "Connecting to workspace..." : "\u00A0"}
           </div>
         </div>
       </div>
