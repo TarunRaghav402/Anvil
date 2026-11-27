@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   Square,
+  SquareTerminal,
   Terminal,
   Users,
   X,
@@ -40,7 +41,9 @@ import { ExplorerSidebar } from "./ExplorerSidebar";
 import { GitSidebar } from "./GitSidebar";
 import { LivePreviewPane } from "./LivePreviewPane";
 import { QuickOpenModal } from "./QuickOpenModal";
+import { TerminalView } from "./TerminalView";
 import { UserProfileMenu } from "./UserProfileMenu";
+import { buildRunCommandForFile } from "../utils/terminalAnsi";
 
 interface WorkspaceProps {
   projectId: string;
@@ -52,7 +55,7 @@ interface WorkspaceProps {
 }
 
 type SidebarTab = "explorer" | "git" | "comments" | "collaborators";
-type BottomTab = "output" | "comments" | "problems";
+type BottomTab = "terminal" | "output" | "comments" | "problems";
 
 export const Workspace: React.FC<WorkspaceProps> = ({
   projectId,
@@ -79,9 +82,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const [previewOpen, setPreviewOpen] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(420);
   const [bottomOpen, setBottomOpen] = useState(true);
-  const [bottomHeight, setBottomHeight] = useState(210);
-  const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("output");
+  const [bottomHeight, setBottomHeight] = useState(235);
+  const [bottomMaximized, setBottomMaximized] = useState(false);
+  const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("terminal");
   const [resizingMode, setResizingMode] = useState<"sidebar" | "preview" | "bottom" | null>(null);
+  const [terminalFocusSeq, setTerminalFocusSeq] = useState(0);
+  const [newTerminalSeq, setNewTerminalSeq] = useState(0);
+  const [pendingRunCmd, setPendingRunCmd] = useState<{ command: string; seq: number } | null>(null);
+  const [socketState, setSocketState] = useState<Socket | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
 
   // Editor & preview state
   const [openTabs, setOpenTabs] = useState<string[]>([]);
@@ -198,8 +207,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         transports: ["websocket", "polling"],
       });
       socketRef.current = socket;
+      setSocketState(socket);
 
       socket.on("connect", () => {
+        setSocketConnected(true);
         socket?.emit(
           "project:join",
           { projectId, role: roleRef.current },
@@ -217,6 +228,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             }
           }
         );
+      });
+
+      socket.on("disconnect", () => {
+        setSocketConnected(false);
       });
 
       socket.on("presence:updated", (payload: { projectId: string; presence: OnlinePresenceEntry[] }) => {
@@ -290,6 +305,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
     return () => {
       disposed = true;
+      setSocketConnected(false);
+      setSocketState(null);
       socket?.disconnect();
       socketRef.current = null;
     };
@@ -328,9 +345,29 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     });
   }, [nodes]);
 
-  // Global keyboard shortcuts: Ctrl/Cmd+S, Ctrl/Cmd+P, Ctrl/Cmd+B
+  // Global keyboard shortcuts: Ctrl/Cmd+S, Ctrl/Cmd+P, Ctrl/Cmd+B, Ctrl+` (VS Code terminal toggle)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.code === "Backquote") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          setBottomOpen(true);
+          setActiveBottomTab("terminal");
+          setNewTerminalSeq((s) => s + 1);
+          setTerminalFocusSeq((s) => s + 1);
+          return;
+        }
+        setBottomOpen((open) => {
+          if (open && activeBottomTab === "terminal") {
+            return false;
+          }
+          setActiveBottomTab("terminal");
+          setTerminalFocusSeq((s) => s + 1);
+          return true;
+        });
+        return;
+      }
+
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
       const key = e.key.toLowerCase();
@@ -360,7 +397,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [projectId, showToast]);
+  }, [projectId, showToast, activeBottomTab]);
 
   // Pane drag resizing
   useEffect(() => {
@@ -371,7 +408,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       } else if (resizingMode === "preview") {
         setPreviewWidth(Math.min(820, Math.max(260, window.innerWidth - e.clientX)));
       } else if (resizingMode === "bottom") {
-        setBottomHeight(Math.min(480, Math.max(120, window.innerHeight - 22 - e.clientY)));
+        setBottomMaximized(false);
+        setBottomHeight(Math.min(520, Math.max(140, window.innerHeight - 22 - e.clientY)));
       }
     };
     const onMouseUp = () => setResizingMode(null);
@@ -460,6 +498,23 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     () => comments.filter((c) => !c.parentCommentId && !c.resolved).length,
     [comments]
   );
+
+  const activeRunnableCmd = useMemo(
+    () => (activeNode ? buildRunCommandForFile(activeNode.relativePath, nodes) : null),
+    [activeNode, nodes]
+  );
+
+  const runActiveFileInTerminal = useCallback(() => {
+    if (!activeRunnableCmd) return;
+    setBottomOpen(true);
+    setActiveBottomTab("terminal");
+    setTerminalFocusSeq((s) => s + 1);
+    setPendingRunCmd({ command: activeRunnableCmd, seq: Date.now() });
+  }, [activeRunnableCmd]);
+
+  const effectiveBottomHeight = bottomMaximized
+    ? Math.max(320, Math.floor((typeof window !== "undefined" ? window.innerHeight : 900) * 0.6))
+    : bottomHeight;
 
   const myUserColor = useMemo(
     () => presence.find((p) => p.userId === user.id)?.color ?? "#4ec9b0",
@@ -796,6 +851,18 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   </div>
                 );
               })}
+
+              {activeRunnableCmd && activeNode && (
+                <button
+                  type="button"
+                  onClick={runActiveFileInTerminal}
+                  title={`Run ${activeNode.relativePath} in Terminal`}
+                  className="ml-auto shrink-0 d2-pill d2-pill-active px-2.5 py-0.5 text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+                >
+                  <Play className="w-3 h-3" />
+                  Run
+                </button>
+              )}
             </div>
 
             {/* Active Editor or Empty State */}
@@ -835,187 +902,218 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             </div>
           </div>
 
-          {/* Bottom Panel */}
-          {bottomOpen && (
-            <>
-              <div
-                onMouseDown={() => setResizingMode("bottom")}
-                className="h-[4px] bg-transparent hover:bg-[#0ea5e9] cursor-row-resize shrink-0 -mt-[2px] z-10 transition-colors"
-              />
-              <div
-                style={{ height: bottomHeight }}
-                className="border-t border-[#252a35] bg-[#111318] flex flex-col shrink-0"
-              >
-                <div className="h-9 px-3 bg-[#151820] border-b border-[#252a35] flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                    <button
-                      type="button"
-                      onClick={() => setActiveBottomTab("output")}
-                      className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
-                        activeBottomTab === "output"
-                          ? "d2-pill-active"
-                          : "d2-pill-ghost"
-                      }`}
-                    >
-                      <Terminal className="w-3.5 h-3.5" />
-                      Output / Git Log
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveBottomTab("comments")}
-                      className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
-                        activeBottomTab === "comments"
-                          ? "d2-pill-active"
-                          : "d2-pill-ghost"
-                      }`}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      Comments ({unresolvedCommentsCount})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveBottomTab("problems")}
-                      className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
-                        activeBottomTab === "problems"
-                          ? "d2-pill-active"
-                          : "d2-pill-ghost"
-                      }`}
-                    >
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Problems ({allProblems.length})
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {activeBottomTab === "output" && (
-                      <button
-                        type="button"
-                        onClick={() => setGitLogs([])}
-                        className="d2-pill d2-pill-ghost px-2.5 py-0.5 text-[11px] cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setBottomOpen(false)}
-                      title="Hide Panel"
-                      className="d2-pill d2-pill-ghost p-1 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+          {/* Bottom Panel (kept mounted so running terminals & history persist across toggles) */}
+          <div className={bottomOpen ? "flex flex-col shrink-0" : "hidden"}>
+            <div
+              onMouseDown={() => setResizingMode("bottom")}
+              className="h-[4px] bg-transparent hover:bg-[#0ea5e9] cursor-row-resize shrink-0 -mt-[2px] z-10 transition-colors"
+            />
+            <div
+              style={{ height: effectiveBottomHeight }}
+              className="border-t border-[#252a35] bg-[#111318] flex flex-col shrink-0"
+            >
+              <div className="h-9 px-3 bg-[#151820] border-b border-[#252a35] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setActiveBottomTab("problems")}
+                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                      activeBottomTab === "problems"
+                        ? "d2-pill-active"
+                        : "d2-pill-ghost"
+                    }`}
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Problems ({allProblems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveBottomTab("output")}
+                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                      activeBottomTab === "output"
+                        ? "d2-pill-active"
+                        : "d2-pill-ghost"
+                    }`}
+                  >
+                    <Terminal className="w-3.5 h-3.5" />
+                    Output
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveBottomTab("terminal");
+                      setTerminalFocusSeq((s) => s + 1);
+                    }}
+                    title="Integrated Terminal (Ctrl+`)"
+                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                      activeBottomTab === "terminal"
+                        ? "d2-pill-active"
+                        : "d2-pill-ghost"
+                    }`}
+                  >
+                    <SquareTerminal className="w-3.5 h-3.5" />
+                    Terminal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveBottomTab("comments")}
+                    className={`d2-pill px-3 py-1 flex items-center gap-1.5 cursor-pointer ${
+                      activeBottomTab === "comments"
+                        ? "d2-pill-active"
+                        : "d2-pill-ghost"
+                    }`}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    Comments ({unresolvedCommentsCount})
+                  </button>
                 </div>
 
-                <div className="flex-1 min-h-0 overflow-hidden">
+                <div className="flex items-center gap-1.5">
                   {activeBottomTab === "output" && (
-                    <div className="h-full overflow-y-auto p-3 font-mono text-[12px] space-y-1">
-                      {gitLogs.length === 0 ? (
-                        <div className="text-[#858585]">
-                          Git push output and session logs will stream here.
-                        </div>
-                      ) : (
-                        gitLogs.map((entry) => (
-                          <div
-                            key={entry.id}
-                            className={
-                              entry.stream === "error"
-                                ? "text-[#f48771]"
-                                : entry.stream === "stderr"
-                                ? "text-[#cca700]"
-                                : entry.stream === "info"
-                                ? "text-[#9cdcfe]"
-                                : "text-[#cccccc]"
-                            }
-                          >
-                            <span className="text-[#858585] mr-2">[{entry.timestamp}]</span>
-                            {entry.line}
-                          </div>
-                        ))
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGitLogs([])}
+                      className="d2-pill d2-pill-ghost px-2.5 py-0.5 text-[11px] cursor-pointer"
+                    >
+                      Clear
+                    </button>
                   )}
-
-                  {activeBottomTab === "comments" && (
-                    <CommentsView
-                      comments={comments}
-                      activeNode={activeNode}
-                      currentUserId={user.id}
-                      isOwner={isOwner}
-                      pendingPinTarget={pendingPinTarget}
-                      onClearPendingPin={() => setPendingPinTarget(null)}
-                      onJumpToComment={(nodeId, lineNumber) => {
-                        const target = nodes.find((n) => n.id === nodeId);
-                        if (target) {
-                          openNode(target);
-                          if (lineNumber) {
-                            setJumpRequest((prev) => ({
-                              nodeId,
-                              line: lineNumber,
-                              seq: (prev?.seq ?? 0) + 1,
-                            }));
-                          }
-                        }
-                      }}
-                      onCreateComment={async (input) => {
-                        await api.createComment(projectId, input);
-                        await refreshComments();
-                      }}
-                      onToggleResolve={async (commentId, resolved) => {
-                        await api.setCommentResolved(projectId, commentId, resolved);
-                        await refreshComments();
-                      }}
-                      onDeleteComment={async (commentId) => {
-                        await api.deleteComment(projectId, commentId);
-                        await refreshComments();
-                      }}
-                    />
-                  )}
-
-                  {activeBottomTab === "problems" && (
-                    <div className="h-full overflow-y-auto p-2 text-[12px]">
-                      {allProblems.length === 0 ? (
-                        <div className="p-3 text-[#858585]">No problems detected in open editors.</div>
-                      ) : (
-                        <div className="divide-y divide-[#2d2d2d]">
-                          {allProblems.map((prob, idx) => (
-                            <button
-                              key={`${prob.nodeId}-${prob.line}-${prob.column}-${idx}`}
-                              type="button"
-                              onClick={() => {
-                                const target = nodes.find((n) => n.id === prob.nodeId);
-                                if (target) {
-                                  openNode(target);
-                                  setJumpRequest((prev) => ({
-                                    nodeId: prob.nodeId,
-                                    line: prob.line,
-                                    seq: (prev?.seq ?? 0) + 1,
-                                  }));
-                                }
-                              }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-[#2a2d2e] flex items-center justify-between gap-4 cursor-pointer"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <AlertTriangle
-                                  className={`w-3.5 h-3.5 shrink-0 ${
-                                    prob.severity === "error" ? "text-[#f48771]" : "text-[#cca700]"
-                                  }`}
-                                />
-                                <span className="truncate text-[#cccccc]">{prob.message}</span>
-                              </div>
-                              <span className="font-mono text-[11px] text-[#858585] shrink-0">
-                                {prob.filePath}:{prob.line}:{prob.column}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setBottomOpen(false)}
+                    title="Hide Panel (Ctrl+`)"
+                    className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-            </>
-          )}
+
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <div className={activeBottomTab === "terminal" ? "h-full" : "hidden"}>
+                  <TerminalView
+                    socket={socketState}
+                    socketConnected={socketConnected}
+                    projectId={projectId}
+                    projectName={project.name}
+                    username={user.username}
+                    nodes={nodes}
+                    activeNode={activeNode}
+                    focusSignal={terminalFocusSeq}
+                    newTerminalSignal={newTerminalSeq}
+                    pendingRunCommand={pendingRunCmd}
+                    isMaximized={bottomMaximized}
+                    onToggleMaximize={() => setBottomMaximized((m) => !m)}
+                  />
+                </div>
+
+                {activeBottomTab === "output" && (
+                  <div className="h-full overflow-y-auto p-3 font-mono text-[12px] space-y-1">
+                    {gitLogs.length === 0 ? (
+                      <div className="text-[#858585]">
+                        Git push output and session logs will stream here.
+                      </div>
+                    ) : (
+                      gitLogs.map((entry) => (
+                        <div
+                          key={entry.id}
+                          className={
+                            entry.stream === "error"
+                              ? "text-[#f48771]"
+                              : entry.stream === "stderr"
+                              ? "text-[#cca700]"
+                              : entry.stream === "info"
+                              ? "text-[#9cdcfe]"
+                              : "text-[#cccccc]"
+                          }
+                        >
+                          <span className="text-[#858585] mr-2">[{entry.timestamp}]</span>
+                          {entry.line}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {activeBottomTab === "comments" && (
+                  <CommentsView
+                    comments={comments}
+                    activeNode={activeNode}
+                    currentUserId={user.id}
+                    isOwner={isOwner}
+                    pendingPinTarget={pendingPinTarget}
+                    onClearPendingPin={() => setPendingPinTarget(null)}
+                    onJumpToComment={(nodeId, lineNumber) => {
+                      const target = nodes.find((n) => n.id === nodeId);
+                      if (target) {
+                        openNode(target);
+                        if (lineNumber) {
+                          setJumpRequest((prev) => ({
+                            nodeId,
+                            line: lineNumber,
+                            seq: (prev?.seq ?? 0) + 1,
+                          }));
+                        }
+                      }
+                    }}
+                    onCreateComment={async (input) => {
+                      await api.createComment(projectId, input);
+                      await refreshComments();
+                    }}
+                    onToggleResolve={async (commentId, resolved) => {
+                      await api.setCommentResolved(projectId, commentId, resolved);
+                      await refreshComments();
+                    }}
+                    onDeleteComment={async (commentId) => {
+                      await api.deleteComment(projectId, commentId);
+                      await refreshComments();
+                    }}
+                  />
+                )}
+
+                {activeBottomTab === "problems" && (
+                  <div className="h-full overflow-y-auto p-2 text-[12px]">
+                    {allProblems.length === 0 ? (
+                      <div className="p-3 text-[#858585]">No problems detected in open editors.</div>
+                    ) : (
+                      <div className="divide-y divide-[#2d2d2d]">
+                        {allProblems.map((prob, idx) => (
+                          <button
+                            key={`${prob.nodeId}-${prob.line}-${prob.column}-${idx}`}
+                            type="button"
+                            onClick={() => {
+                              const target = nodes.find((n) => n.id === prob.nodeId);
+                              if (target) {
+                                openNode(target);
+                                setJumpRequest((prev) => ({
+                                  nodeId: prob.nodeId,
+                                  line: prob.line,
+                                  seq: (prev?.seq ?? 0) + 1,
+                                }));
+                              }
+                            }}
+                            className="w-full text-left px-3 py-1.5 hover:bg-[#2a2d2e] flex items-center justify-between gap-4 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <AlertTriangle
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  prob.severity === "error" ? "text-[#f48771]" : "text-[#cca700]"
+                                }`}
+                              />
+                              <span className="truncate text-[#cccccc]">{prob.message}</span>
+                            </div>
+                            <span className="font-mono text-[11px] text-[#858585] shrink-0">
+                              {prob.filePath}:{prob.line}:{prob.column}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right-hand Live Preview Pane */}
@@ -1083,10 +1181,16 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           {!bottomOpen && (
             <button
               type="button"
-              onClick={() => setBottomOpen(true)}
-              className="d2-pill d2-pill-ghost px-2 py-0 text-[10px] hover:text-white cursor-pointer"
+              onClick={() => {
+                setBottomOpen(true);
+                setActiveBottomTab("terminal");
+                setTerminalFocusSeq((s) => s + 1);
+              }}
+              title="Open Integrated Terminal (Ctrl+`)"
+              className="d2-pill d2-pill-ghost px-2 py-0 text-[10px] hover:text-white flex items-center gap-1 cursor-pointer"
             >
-              Show Panel
+              <SquareTerminal className="w-3 h-3 text-[#38bdf8]" />
+              Terminal
             </button>
           )}
           {activeNode?.nodeType === "text_file" && (

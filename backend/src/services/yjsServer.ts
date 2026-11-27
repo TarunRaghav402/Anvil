@@ -382,6 +382,19 @@ export class YjsCollaborationServer {
     return fallback ?? "";
   }
 
+  replaceNodeText(projectId: string, nodeId: string, nextText: string): boolean {
+    const managed = this.docs.get(`${canonicalUuid(projectId)}:${canonicalUuid(nodeId)}`);
+    if (!managed || managed.destroyed) return false;
+    const yText = managed.doc.getText("monaco");
+    const curr = yText.toString();
+    if (curr === nextText) return true;
+    managed.doc.transact(() => {
+      yText.delete(0, curr.length);
+      yText.insert(0, nextText);
+    }, "terminal-sync");
+    return true;
+  }
+
   async dropNodeDoc(projectId: string, nodeId: string): Promise<void> {
     const key = `${canonicalUuid(projectId)}:${canonicalUuid(nodeId)}`;
     const managed = this.docs.get(key);

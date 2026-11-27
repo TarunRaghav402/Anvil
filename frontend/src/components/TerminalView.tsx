@@ -1,0 +1,708 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Ban,
+  Maximize2,
+  Minimize2,
+  Play,
+  Plus,
+  Square,
+  SquareTerminal,
+  Terminal as TerminalIcon,
+  Trash2,
+} from "lucide-react";
+import type { Socket } from "socket.io-client";
+import type { AnvilProjectNode } from "../types/anvil";
+import {
+  appendTerminalChunk,
+  autocompleteTerminalInput,
+  buildRunCommandForFile,
+  parseAnsiSegments,
+} from "../utils/terminalAnsi";
+
+interface TerminalTabState {
+  id: string;
+  label: string;
+  cwd: string;
+  ready: boolean;
+  running: boolean;
+  lines: string[];
+  history: string[];
+  historyCursor: number;
+  draft: string;
+}
+
+interface TerminalViewProps {
+  socket: Socket | null;
+  socketConnected: boolean;
+  projectId: string;
+  projectName: string;
+  username: string;
+  nodes: AnvilProjectNode[];
+  activeNode: AnvilProjectNode | null;
+  focusSignal: number;
+  newTerminalSignal: number;
+  pendingRunCommand: { command: string; seq: number } | null;
+  isMaximized: boolean;
+  onToggleMaximize: () => void;
+}
+
+const MAX_TABS = 4;
+
+function makeWelcomeBanner(projectName: string): string[] {
+  return [
+    `\x1b[36mAnvil Integrated Terminal\x1b[0m \x1b[90m— ${projectName} (sandboxed workspace)\x1b[0m`,
+    `\x1b[90mType \x1b[33mhelp\x1b[90m for built-ins • \x1b[33mTab\x1b[90m autocomplete • \x1b[33mCtrl+C\x1b[90m stop • \x1b[33mCtrl+L\x1b[90m clear\x1b[0m`,
+    "",
+  ];
+}
+
+function createTerminalTab(index: number, projectName: string): TerminalTabState {
+  return {
+    id: `term-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    label: `sh #${index}`,
+    cwd: "",
+    ready: false,
+    running: false,
+    lines: makeWelcomeBanner(projectName),
+    history: [],
+    historyCursor: -1,
+    draft: "",
+  };
+}
+
+export const TerminalView: React.FC<TerminalViewProps> = ({
+  socket,
+  socketConnected,
+  projectId,
+  projectName,
+  username,
+  nodes,
+  activeNode,
+  focusSignal,
+  newTerminalSignal,
+  pendingRunCommand,
+  isMaximized,
+  onToggleMaximize,
+}) => {
+  const [tabs, setTabs] = useState<TerminalTabState[]>(() => [createTerminalTab(1, projectName)]);
+  const [activeTabId, setActiveTabId] = useState<string>(() => "");
+  const tabCounterRef = useRef(1);
+  const openedSocketsRef = useRef(new Map<string, string>()); // termId -> socketId opened on
+  const lastHandledRunSeqRef = useRef(0);
+  const lastNewSigRef = useRef(newTerminalSignal);
+  const scrollEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const resolvedActiveId = tabs.some((t) => t.id === activeTabId) ? activeTabId : (tabs[0]?.id ?? "");
+  const activeTab = tabs.find((t) => t.id === resolvedActiveId) ?? tabs[0];
+
+  const openTermOnSocket = useCallback(
+    (sock: Socket, termId: string) => {
+      if (!sock.connected || !sock.id) return;
+      if (openedSocketsRef.current.get(termId) === sock.id) return;
+      openedSocketsRef.current.set(termId, sock.id);
+
+      sock.emit(
+        "terminal:open",
+        { termId },
+        (res: { ok: boolean; termId?: string; cwd?: string; error?: string }) => {
+          if (!res?.ok) {
+            openedSocketsRef.current.delete(termId);
+            setTabs((prev) =>
+              prev.map((t) =>
+                t.id === termId
+                  ? {
+                      ...t,
+                      ready: false,
+                      lines: appendTerminalChunk(
+                        t.lines,
+                        `\n\x1b[31m[Terminal init error] ${res?.error || "Failed to start shell"}\x1b[0m\n`
+                      ),
+                    }
+                  : t
+              )
+            );
+            return;
+          }
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.id === termId
+                ? {
+                    ...t,
+                    ready: true,
+                    running: false,
+                    cwd: res.cwd ?? "",
+                  }
+                : t
+            )
+          );
+        }
+      );
+    },
+    []
+  );
+
+  const lastProjectIdRef = useRef(projectId);
+  const projectNameRef = useRef(projectName);
+  projectNameRef.current = projectName;
+
+  // Reset cleanly only when switching projects (not when projectName metadata updates)
+  useEffect(() => {
+    if (lastProjectIdRef.current === projectId) return;
+    lastProjectIdRef.current = projectId;
+    openedSocketsRef.current.clear();
+    tabCounterRef.current = 1;
+    const fresh = createTerminalTab(1, projectNameRef.current);
+    setTabs([fresh]);
+    setActiveTabId(fresh.id);
+  }, [projectId]);
+
+  // Ensure every tab opens on the active authenticated socket
+  useEffect(() => {
+    if (!socket || !socketConnected) return;
+    for (const tab of tabs) {
+      openTermOnSocket(socket, tab.id);
+    }
+  }, [socket, socketConnected, tabs, openTermOnSocket]);
+
+  // Listen to backend terminal streaming events
+  useEffect(() => {
+    if (!socket) return;
+
+    const onOutput = (payload: { termId: string; data: string; stream?: string }) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.id === payload.termId
+            ? {
+                ...t,
+                lines: appendTerminalChunk(
+                  t.lines,
+                  payload.stream === "stderr" && !/\x1b\[/.test(payload.data)
+                    ? `\x1b[31m${payload.data}\x1b[0m`
+                    : payload.data
+                ),
+              }
+            : t
+        )
+      );
+    };
+
+    const onCwd = (payload: { termId: string; cwd: string }) => {
+      setTabs((prev) => prev.map((t) => (t.id === payload.termId ? { ...t, cwd: payload.cwd } : t)));
+    };
+
+    const onClear = (payload: { termId: string }) => {
+      setTabs((prev) => prev.map((t) => (t.id === payload.termId ? { ...t, lines: [] } : t)));
+    };
+
+    const onExit = (payload: { termId: string; code: number | null; signal?: string | null; cwd?: string }) => {
+      setTabs((prev) =>
+        prev.map((t) => {
+          if (t.id !== payload.termId) return t;
+          const tailNote =
+            payload.code !== null && payload.code !== 0
+              ? `\x1b[90m[Exited with code ${payload.code}]\x1b[0m\n`
+              : "";
+          return {
+            ...t,
+            running: false,
+            cwd: payload.cwd ?? t.cwd,
+            lines: tailNote ? appendTerminalChunk(t.lines, tailNote) : t.lines,
+          };
+        })
+      );
+    };
+
+    socket.on("terminal:output", onOutput);
+    socket.on("terminal:cwd", onCwd);
+    socket.on("terminal:clear", onClear);
+    socket.on("terminal:exit", onExit);
+
+    return () => {
+      socket.off("terminal:output", onOutput);
+      socket.off("terminal:cwd", onCwd);
+      socket.off("terminal:clear", onClear);
+      socket.off("terminal:exit", onExit);
+    };
+  }, [socket]);
+
+  // Auto-scroll & focus management
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ block: "end" });
+  }, [activeTab?.lines.length, activeTab?.running, resolvedActiveId]);
+
+  useEffect(() => {
+    if (focusSignal > 0) {
+      setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [focusSignal]);
+
+  const handleAddTerminal = useCallback(() => {
+    setTabs((prev) => {
+      if (prev.length >= MAX_TABS) return prev;
+      tabCounterRef.current += 1;
+      const next = createTerminalTab(tabCounterRef.current, projectName);
+      setActiveTabId(next.id);
+      return [...prev, next];
+    });
+    setTimeout(() => inputRef.current?.focus(), 20);
+  }, [projectName]);
+
+  useEffect(() => {
+    if (newTerminalSignal !== lastNewSigRef.current) {
+      lastNewSigRef.current = newTerminalSignal;
+      handleAddTerminal();
+    }
+  }, [newTerminalSignal, handleAddTerminal]);
+
+  const handleKillTerminal = useCallback(
+    (termId: string) => {
+      socket?.emit("terminal:close", { termId });
+      openedSocketsRef.current.delete(termId);
+
+      setTabs((prev) => {
+        if (prev.length <= 1) {
+          tabCounterRef.current += 1;
+          const replacement = createTerminalTab(tabCounterRef.current, projectName);
+          setActiveTabId(replacement.id);
+          return [replacement];
+        }
+        const filtered = prev.filter((t) => t.id !== termId);
+        if (resolvedActiveId === termId && filtered[0]) {
+          setActiveTabId(filtered[filtered.length - 1]!.id);
+        }
+        return filtered;
+      });
+    },
+    [socket, projectName, resolvedActiveId]
+  );
+
+  const executeCommandInTab = useCallback(
+    (termId: string, rawCommand: string) => {
+      if (!socket || !socketConnected) {
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === termId
+              ? {
+                  ...t,
+                  lines: appendTerminalChunk(
+                    t.lines,
+                    "\n\x1b[33m[Not connected to backend server yet — waiting for socket...]\x1b[0m\n"
+                  ),
+                }
+              : t
+          )
+        );
+        return;
+      }
+
+      const cmdTrimmed = rawCommand.trim();
+      setTabs((prev) =>
+        prev.map((t) => {
+          if (t.id !== termId) return t;
+          const promptPath = t.cwd ? `~/${t.cwd}` : `~/${projectName}`;
+          const promptEcho = `\x1b[32m${username}@anvil\x1b[0m:\x1b[36m${promptPath}\x1b[0m$ ${rawCommand}\n`;
+          const nextHistory =
+            cmdTrimmed && t.history[0] !== rawCommand ? [rawCommand, ...t.history].slice(0, 100) : t.history;
+          return {
+            ...t,
+            running: cmdTrimmed.length > 0,
+            draft: "",
+            history: nextHistory,
+            historyCursor: -1,
+            lines: appendTerminalChunk(t.lines, promptEcho),
+          };
+        })
+      );
+
+      socket.emit("terminal:exec", { termId, command: rawCommand }, (ack?: { ok: boolean; error?: string }) => {
+        if (ack && !ack.ok) {
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.id === termId
+                ? {
+                    ...t,
+                    running: false,
+                    lines: appendTerminalChunk(
+                      t.lines,
+                      `\x1b[31m${ack.error || "Command rejected."}\x1b[0m\n`
+                    ),
+                  }
+                : t
+            )
+          );
+        }
+      });
+    },
+    [socket, socketConnected, projectName, username]
+  );
+
+  // Trigger "Run File" command once active terminal is connected & ready
+  useEffect(() => {
+    if (!pendingRunCommand || pendingRunCommand.seq === lastHandledRunSeqRef.current) return;
+    if (!activeTab || !socketConnected || !activeTab.ready) return;
+
+    if (activeTab.running && tabs.length < MAX_TABS) {
+      // Open a clean dedicated tab when current terminal is busy
+      lastHandledRunSeqRef.current = pendingRunCommand.seq;
+      tabCounterRef.current += 1;
+      const fresh = createTerminalTab(tabCounterRef.current, projectName);
+      setTabs((prev) => [...prev, fresh]);
+      setActiveTabId(fresh.id);
+      if (socket?.connected && socket.id) {
+        openedSocketsRef.current.set(fresh.id, socket.id);
+        socket.emit("terminal:open", { termId: fresh.id }, (res: { ok: boolean; cwd?: string }) => {
+          if (res?.ok) {
+            setTabs((prev) =>
+              prev.map((t) => (t.id === fresh.id ? { ...t, ready: true, cwd: res.cwd ?? "" } : t))
+            );
+            executeCommandInTab(fresh.id, pendingRunCommand.command);
+          }
+        });
+      }
+      return;
+    }
+
+    if (!activeTab.running) {
+      lastHandledRunSeqRef.current = pendingRunCommand.seq;
+      executeCommandInTab(activeTab.id, pendingRunCommand.command);
+    }
+  }, [pendingRunCommand, activeTab, tabs.length, socket, socketConnected, projectName, executeCommandInTab]);
+
+  const runnableCommand = activeNode ? buildRunCommandForFile(activeNode.relativePath, nodes) : null;
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!activeTab) return;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (activeTab.running) {
+        const lineToSend = activeTab.draft;
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === activeTab.id
+              ? {
+                  ...t,
+                  draft: "",
+                  lines: appendTerminalChunk(t.lines, `${lineToSend}\n`),
+                }
+              : t
+          )
+        );
+        socket?.emit("terminal:input", { termId: activeTab.id, data: `${lineToSend}\n` });
+        return;
+      }
+      executeCommandInTab(activeTab.id, activeTab.draft);
+      return;
+    }
+
+    if (e.ctrlKey && e.key.toLowerCase() === "c") {
+      const selectedText = typeof window !== "undefined" ? window.getSelection()?.toString() : "";
+      if (selectedText) {
+        return; // Allow browser copy when text is highlighted
+      }
+      e.preventDefault();
+      if (activeTab.running) {
+        socket?.emit("terminal:signal", { termId: activeTab.id, signal: "SIGINT" });
+      } else {
+        const promptPath = activeTab.cwd ? `~/${activeTab.cwd}` : `~/${projectName}`;
+        const cancelled = `\x1b[32m${username}@anvil\x1b[0m:\x1b[36m${promptPath}\x1b[0m$ ${activeTab.draft}^C\n`;
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === activeTab.id
+              ? { ...t, draft: "", historyCursor: -1, lines: appendTerminalChunk(t.lines, cancelled) }
+              : t
+          )
+        );
+      }
+      return;
+    }
+
+    if ((e.ctrlKey && e.key.toLowerCase() === "l") || (e.metaKey && e.key.toLowerCase() === "k")) {
+      e.preventDefault();
+      setTabs((prev) => prev.map((t) => (t.id === activeTab.id ? { ...t, lines: [] } : t)));
+      return;
+    }
+
+    if (activeTab.running) return;
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setTabs((prev) =>
+        prev.map((t) => {
+          if (t.id !== activeTab.id || t.history.length === 0) return t;
+          const nextIdx = Math.min(t.history.length - 1, t.historyCursor + 1);
+          return {
+            ...t,
+            historyCursor: nextIdx,
+            draft: t.history[nextIdx] ?? t.draft,
+          };
+        })
+      );
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setTabs((prev) =>
+        prev.map((t) => {
+          if (t.id !== activeTab.id) return t;
+          if (t.historyCursor <= 0) {
+            return { ...t, historyCursor: -1, draft: "" };
+          }
+          const nextIdx = t.historyCursor - 1;
+          return {
+            ...t,
+            historyCursor: nextIdx,
+            draft: t.history[nextIdx] ?? "",
+          };
+        })
+      );
+      return;
+    }
+
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const { nextInput, suggestions } = autocompleteTerminalInput(activeTab.draft, activeTab.cwd, nodes);
+      setTabs((prev) =>
+        prev.map((t) => {
+          if (t.id !== activeTab.id) return t;
+          const nextLines =
+            suggestions.length > 1
+              ? appendTerminalChunk(
+                  t.lines,
+                  `\x1b[36m${suggestions.join("   ")}\x1b[0m\n`
+                )
+              : t.lines;
+          return { ...t, draft: nextInput, lines: nextLines };
+        })
+      );
+    }
+  };
+
+  if (!activeTab) return null;
+  const promptPath = activeTab.cwd ? `~/${activeTab.cwd}` : `~/${projectName}`;
+
+  return (
+    <div className="h-full flex bg-[#0d1016] text-[#e2e8f0] overflow-hidden">
+      {/* Main Interactive Shell Viewport */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Terminal Controls Bar */}
+        <div className="h-7 px-3 bg-[#12151c] border-b border-[#222732] flex items-center justify-between text-[11px] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                activeTab.running
+                  ? "bg-amber-400 animate-pulse"
+                  : activeTab.ready && socketConnected
+                  ? "bg-[#34d399]"
+                  : "bg-[#64748b]"
+              }`}
+            />
+            <span className="font-mono text-[#cbd5e1] truncate">
+              {activeTab.label} — {promptPath}
+            </span>
+            {activeTab.running && (
+              <span className="text-[10px] font-mono text-amber-300 px-1.5 py-0 rounded bg-amber-500/10 border border-amber-400/25">
+                Running
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {runnableCommand && activeNode && (
+              <button
+                type="button"
+                onClick={() => executeCommandInTab(activeTab.id, runnableCommand)}
+                title={`Run ${activeNode.name} in terminal`}
+                className="d2-pill d2-pill-active px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+              >
+                <Play className="w-2.5 h-2.5" />
+                Run {activeNode.name}
+              </button>
+            )}
+
+            {activeTab.running && (
+              <button
+                type="button"
+                onClick={() => socket?.emit("terminal:signal", { termId: activeTab.id, signal: "SIGINT" })}
+                title="Interrupt Running Process (Ctrl+C)"
+                className="d2-pill d2-pill-danger px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+              >
+                <Square className="w-2.5 h-2.5" />
+                Stop (^C)
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleAddTerminal}
+              disabled={tabs.length >= MAX_TABS}
+              title="New Terminal (Ctrl+Shift+`)"
+              className="d2-pill d2-pill-ghost disabled:opacity-35 p-1 cursor-pointer sm:hidden"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setTabs((prev) => prev.map((t) => (t.id === activeTab.id ? { ...t, lines: [] } : t)))
+              }
+              title="Clear Terminal (Ctrl+L)"
+              className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+            >
+              <Ban className="w-3 h-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMaximize}
+              title={isMaximized ? "Restore Panel Size" : "Maximize Terminal Panel"}
+              className="d2-pill d2-pill-ghost p-1 cursor-pointer"
+            >
+              {isMaximized ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollback & Interactive Prompt */}
+        <div
+          className="flex-1 overflow-y-auto px-3.5 py-2.5 font-mono text-[12.5px] leading-[1.48] select-text cursor-text"
+          onClick={() => {
+            const sel = typeof window !== "undefined" ? window.getSelection() : null;
+            if (!sel || sel.isCollapsed) {
+              inputRef.current?.focus();
+            }
+          }}
+        >
+          {activeTab.lines.map((line, lineIdx) => (
+            <div key={lineIdx} className="whitespace-pre-wrap break-all min-h-[1.2em]">
+              {parseAnsiSegments(line).map((seg, segIdx) => (
+                <span
+                  key={segIdx}
+                  style={{
+                    color: seg.color,
+                    backgroundColor: seg.bgColor,
+                  }}
+                  className={[
+                    seg.bold ? "font-semibold" : "",
+                    seg.dim ? "opacity-65" : "",
+                    seg.italic ? "italic" : "",
+                    seg.underline ? "underline" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  {seg.text}
+                </span>
+              ))}
+            </div>
+          ))}
+
+          {/* Live Prompt / Stdin Input Row */}
+          <div className="flex items-center gap-1.5 mt-0.5">
+            {activeTab.running ? (
+              <span className="text-amber-300 shrink-0 text-[11px] font-semibold select-none">
+                stdin &rsaquo;
+              </span>
+            ) : (
+              <span className="shrink-0 select-none">
+                <span className="text-[#34d399] font-semibold">{username}@anvil</span>
+                <span className="text-[#64748b]">:</span>
+                <span className="text-[#38bdf8]">{promptPath}</span>
+                <span className="text-[#94a3b8] ml-1">$</span>
+              </span>
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              value={activeTab.draft}
+              onChange={(e) => {
+                const val = e.target.value;
+                setTabs((prev) => prev.map((t) => (t.id === activeTab.id ? { ...t, draft: val } : t)));
+              }}
+              onKeyDown={handleInputKeyDown}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              aria-label="Workspace terminal command input"
+              placeholder={
+                activeTab.running
+                  ? "Type stdin and press Enter (or Ctrl+C to interrupt)..."
+                  : socketConnected
+                  ? "Enter command (e.g. ls, python3 main.py, node main.js)..."
+                  : "Connecting shell..."
+              }
+              className="flex-1 min-w-0 bg-transparent text-[#f8fafc] placeholder:text-[#475569] focus:outline-none font-mono text-[12.5px] caret-[#38bdf8]"
+            />
+          </div>
+          <div ref={scrollEndRef} />
+        </div>
+      </div>
+
+      {/* VS Code-style Right Terminal Instances Sidebar */}
+      <aside className="w-44 shrink-0 border-l border-[#222732] bg-[#12151b] hidden sm:flex flex-col">
+        <div className="h-7 px-2.5 border-b border-[#222732] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#7b8799]">
+          <span className="flex items-center gap-1.5">
+            <SquareTerminal className="w-3 h-3 text-[#38bdf8]" />
+            Shells ({tabs.length}/{MAX_TABS})
+          </span>
+          <button
+            type="button"
+            onClick={handleAddTerminal}
+            disabled={tabs.length >= MAX_TABS}
+            title="New Terminal (Ctrl+Shift+`)"
+            className="d2-pill d2-pill-ghost disabled:opacity-35 p-0.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+          {tabs.map((tab) => {
+            const isSelected = tab.id === activeTab.id;
+            return (
+              <div
+                key={tab.id}
+                onClick={() => {
+                  setActiveTabId(tab.id);
+                  setTimeout(() => inputRef.current?.focus(), 20);
+                }}
+                className={`group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-mono cursor-pointer transition-colors ${
+                  isSelected
+                    ? "bg-[#0ea5e9]/15 border border-[#0ea5e9]/35 text-white"
+                    : "hover:bg-[#1a1f28] text-[#94a3b8] border border-transparent"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <TerminalIcon
+                    className={`w-3 h-3 shrink-0 ${
+                      tab.running ? "text-amber-400" : isSelected ? "text-[#38bdf8]" : "text-[#64748b]"
+                    }`}
+                  />
+                  <span className="truncate">{tab.label}</span>
+                  {tab.cwd && (
+                    <span className="text-[9px] text-[#64748b] truncate">/{tab.cwd}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleKillTerminal(tab.id);
+                  }}
+                  title="Kill Terminal"
+                  className="opacity-60 group-hover:opacity-100 p-0.5 rounded hover:bg-red-900/40 text-[#94a3b8] hover:text-[#fca5a5] cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
+  );
+};
