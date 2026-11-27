@@ -484,7 +484,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
   const promptPath = activeTab.cwd ? `~/${activeTab.cwd}` : `~/${projectName}`;
 
   return (
-    <div className="h-full flex bg-[#0d1016] text-[#e2e8f0] overflow-hidden">
+    <div className="flex-1 min-h-0 h-full flex bg-[#0d1016] text-[#e2e8f0] overflow-hidden">
       {/* Main Interactive Shell Viewport */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Terminal Controls Bar */}

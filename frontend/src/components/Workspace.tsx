@@ -345,6 +345,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     });
   }, [nodes]);
 
+  const toggleTerminalPanel = useCallback(() => {
+    setBottomOpen((open) => {
+      if (open && activeBottomTab === "terminal") {
+        return false;
+      }
+      setActiveBottomTab("terminal");
+      setTerminalFocusSeq((s) => s + 1);
+      return true;
+    });
+  }, [activeBottomTab]);
+
   // Global keyboard shortcuts: Ctrl/Cmd+S, Ctrl/Cmd+P, Ctrl/Cmd+B, Ctrl+` (VS Code terminal toggle)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -617,6 +628,20 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           <button
             type="button"
+            onClick={toggleTerminalPanel}
+            title="Toggle Integrated Terminal (Ctrl+`)"
+            className={`d2-pill px-3 py-1 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+              bottomOpen && activeBottomTab === "terminal"
+                ? "d2-pill-active"
+                : "d2-pill-secondary"
+            }`}
+          >
+            <SquareTerminal className="w-3 h-3" />
+            Terminal
+          </button>
+
+          <button
+            type="button"
             onClick={() => setPreviewOpen((p) => !p)}
             title="Toggle Live Preview Pane"
             className={`d2-pill px-3 py-1 text-[11px] flex items-center gap-1.5 cursor-pointer ${
@@ -682,6 +707,19 @@ export const Workspace: React.FC<WorkspaceProps> = ({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            title="Integrated Terminal (Ctrl+`)"
+            onClick={toggleTerminalPanel}
+            className={`mt-auto w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+              bottomOpen && activeBottomTab === "terminal"
+                ? "bg-[#0ea5e9]/15 text-[#38bdf8] border border-[#0ea5e9]/35"
+                : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1b202a] border border-transparent"
+            }`}
+          >
+            <SquareTerminal className="w-[18px] h-[18px]" />
+          </button>
         </aside>
 
         {/* Side Bar */}
@@ -989,8 +1027,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 </div>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-hidden">
-                <div className={activeBottomTab === "terminal" ? "h-full" : "hidden"}>
+              <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+                <div className={activeBottomTab === "terminal" ? "flex-1 min-h-0 flex flex-col" : "hidden"}>
                   <TerminalView
                     socket={socketState}
                     socketConnected={socketConnected}
