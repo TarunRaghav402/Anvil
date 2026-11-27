@@ -113,30 +113,56 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
   return (
     <div className="h-full flex flex-col bg-[#16171a] text-[#d4d6dc]">
       {/* Filter Bar */}
-      <div className="px-3 py-1.5 border-b border-[#2b2d34] bg-[#1b1c20] flex items-center justify-between gap-2 shrink-0 flex-wrap">
-        <div className="flex items-center gap-1 text-[11px]">
-          {(
-            [
-              ["open", "Open"],
-              ["all", "All"],
-              ["resolved", "Resolved"],
-              ["file", "Current File"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={`ide-btn px-2.5 py-0.5 cursor-pointer ${
-                filter === key
-                  ? "ide-btn-active"
-                  : "ide-btn-ghost"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <div className="px-3 py-1.5 border-b border-[#2b2d34] bg-[#1b1c20] flex items-center justify-between gap-2.5 shrink-0 flex-wrap">
+        {compact ? (
+          <div className="w-full grid grid-cols-4 h-7 p-0.5 rounded-[5px] bg-[#111215] border border-[#2b2d34] text-[11px]">
+            {(
+              [
+                ["open", "Open"],
+                ["all", "All"],
+                ["resolved", "Done"],
+                ["file", "File"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`h-full rounded-[3px] font-medium cursor-pointer transition-colors ${
+                  filter === key
+                    ? "bg-[#272a33] text-white border border-[#3a3e4b]"
+                    : "text-[#8b8f99] hover:text-[#ededef] border border-transparent"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-[11px]">
+            {(
+              [
+                ["open", "Open"],
+                ["all", "All"],
+                ["resolved", "Resolved"],
+                ["file", "Current File"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`ide-btn h-7 px-2.5 cursor-pointer ${
+                  filter === key
+                    ? "ide-btn-active"
+                    : "ide-btn-ghost"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {!compact && activeNode && activeNode.nodeType !== "folder" && (
           <form onSubmit={handlePostNew} className="flex items-center gap-1.5 flex-1 max-w-2xl">
@@ -150,7 +176,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                 value={lineInput}
                 onChange={(e) => setLineInput(e.target.value)}
                 placeholder="Ln"
-                className="w-14 ide-input px-2 py-0.5 text-[11px] font-mono"
+                className="w-14 ide-input h-7 px-2 text-[11px] font-mono"
               />
             )}
             <input
@@ -158,14 +184,14 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
               placeholder={`Pin comment on ${activeNode.name}...`}
-              className="flex-1 min-w-0 ide-input px-2.5 py-0.5 text-[12px]"
+              className="flex-1 min-w-0 ide-input h-7 px-2.5 text-[12px]"
             />
             <button
               type="submit"
               disabled={busy || !newBody.trim()}
-              className="ide-btn ide-btn-primary disabled:opacity-50 px-2.5 py-0.5 text-[11px] flex items-center gap-1 cursor-pointer"
+              className="ide-btn ide-btn-primary disabled:opacity-50 h-7 px-3 text-[11px] shrink-0 cursor-pointer"
             >
-              <Send className="w-3 h-3" />
+              <Send className="w-3 h-3 shrink-0" />
               Pin
             </button>
           </form>
@@ -219,12 +245,12 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                       type="button"
                       onClick={() => void onToggleResolve(root.id, !root.resolved)}
                       title={root.resolved ? "Reopen thread" : "Resolve thread"}
-                      className="ide-btn ide-btn-secondary text-[11px] px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+                      className="ide-btn ide-btn-secondary h-6 px-2 text-[11px] cursor-pointer"
                     >
                       {root.resolved ? (
-                        <CheckCircle2 className="w-3 h-3 text-[#30d158]" />
+                        <CheckCircle2 className="w-3 h-3 text-[#30d158] shrink-0" />
                       ) : (
-                        <Circle className="w-3 h-3 text-[#8b8f99]" />
+                        <Circle className="w-3 h-3 text-[#8b8f99] shrink-0" />
                       )}
                       {root.resolved ? "Reopen" : "Resolve"}
                     </button>
@@ -232,7 +258,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setReplyingToId(replyingToId === root.id ? null : root.id)}
-                      className="ide-btn ide-btn-secondary text-[11px] px-2 py-0.5 cursor-pointer"
+                      className="ide-btn ide-btn-secondary h-6 px-2 text-[11px] cursor-pointer"
                     >
                       Reply
                     </button>
@@ -242,7 +268,7 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                         type="button"
                         onClick={() => void onDeleteComment(root.id)}
                         title="Delete comment thread"
-                        className="p-0.5 text-[#858585] hover:text-[#f48771] cursor-pointer"
+                        className="ide-btn ide-btn-ghost h-6 w-6 p-0 hover:text-[#ffa198] hover:bg-[#da3633]/25 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -283,19 +309,19 @@ export const CommentsView: React.FC<CommentsViewProps> = ({
                 )}
 
                 {replyingToId === root.id && (
-                  <form onSubmit={(e) => void handlePostReply(e, root)} className="mt-2 flex gap-1.5">
+                  <form onSubmit={(e) => void handlePostReply(e, root)} className="mt-2 flex items-center gap-1.5">
                     <input
                       autoFocus
                       type="text"
                       value={replyBody}
                       onChange={(e) => setReplyBody(e.target.value)}
                       placeholder="Write a reply..."
-                      className="flex-1 ide-input px-2.5 py-1 text-[12px]"
+                      className="flex-1 min-w-0 ide-input h-7 px-2.5 text-[12px]"
                     />
                     <button
                       type="submit"
                       disabled={busy || !replyBody.trim()}
-                      className="ide-btn ide-btn-primary disabled:opacity-50 px-3 py-1 text-[11px] cursor-pointer"
+                      className="ide-btn ide-btn-primary disabled:opacity-50 h-7 px-3 text-[11px] shrink-0 cursor-pointer"
                     >
                       Reply
                     </button>

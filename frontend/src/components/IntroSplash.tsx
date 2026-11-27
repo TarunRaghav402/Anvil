@@ -371,13 +371,13 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
           type="button"
           onClick={(e) => void handleToggleSound(e)}
           title={muted ? "Unmute strike sound" : audioBlocked ? "Enable forge sound" : "Mute strike sound"}
-          className={`ide-btn px-3 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+          className={`ide-btn h-8 px-3 text-[11px] cursor-pointer ${
             audioBlocked && !muted
               ? "ide-btn-active"
               : "ide-btn-secondary"
           }`}
         >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          {muted ? <VolumeX className="w-3.5 h-3.5 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
           <span>
             {muted ? "Muted" : audioBlocked ? "Tap for Sound" : "Sound On"}
           </span>
@@ -386,7 +386,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         <button
           type="button"
           onClick={handleSkip}
-          className="ide-btn ide-btn-secondary px-3.5 py-1.5 text-[11px] cursor-pointer"
+          className="ide-btn ide-btn-secondary h-8 px-3.5 text-[11px] cursor-pointer"
         >
           Skip
         </button>

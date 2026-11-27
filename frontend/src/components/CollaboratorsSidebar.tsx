@@ -66,11 +66,11 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
   return (
     <div className="h-full flex flex-col bg-[#1c1d21] ide-panel-enter">
-      <div className="h-8 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
+      <div className="h-9 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8b8f99]">
           Collaborators &amp; Session
         </span>
-        <Users className="w-3.5 h-3.5 text-[#0a84ff]" />
+        <Users className="w-3.5 h-3.5 text-[#0a84ff] shrink-0" />
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
@@ -82,7 +82,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
           <select
             value={role}
             onChange={(e) => onChangeRole(e.target.value as ProjectRole)}
-            className="w-full ide-input px-2.5 py-1.5 text-[12px] cursor-pointer"
+            className="w-full ide-input h-8 px-2.5 text-[12px] cursor-pointer"
           >
             {PROJECT_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -111,16 +111,16 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
           {activeSession?.status === "active" ? (
             <>
-              <div className="flex items-center justify-between rounded-[5px] bg-[#111215] border border-[#2e3038] px-2.5 py-1.5">
+              <div className="h-9 flex items-center justify-between rounded-[5px] bg-[#111215] border border-[#2e3038] px-2.5">
                 <span className="font-mono text-[14px] tracking-widest text-white font-semibold">
                   {activeSession.sessionCode}
                 </span>
                 <button
                   type="button"
                   onClick={() => void copyText("code", activeSession.sessionCode)}
-                  className="ide-btn ide-btn-ghost text-[11px] text-[#6cb6ff] px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+                  className="ide-btn ide-btn-ghost h-6 px-2 text-[11px] text-[#6cb6ff] cursor-pointer"
                 >
-                  {copiedKey === "code" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedKey === "code" ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
                   {copiedKey === "code" ? "Copied" : "Code"}
                 </button>
               </div>
@@ -128,9 +128,9 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => void copyText("url", inviteUrl)}
-                className="w-full ide-btn ide-btn-secondary py-1.5 px-3 text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full ide-btn ide-btn-secondary h-8 px-3 text-[11px] cursor-pointer"
               >
-                {copiedKey === "url" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedKey === "url" ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
                 {copiedKey === "url" ? "Invite Link Copied" : "Copy Shareable Invite URL"}
               </button>
 
@@ -138,9 +138,9 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => void onEndSession()}
-                  className="w-full ide-btn ide-btn-danger py-1.5 px-3 text-[12px] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full ide-btn ide-btn-danger h-8 px-3 text-[12px] cursor-pointer"
                 >
-                  <Square className="w-3.5 h-3.5" />
+                  <Square className="w-3.5 h-3.5 shrink-0" />
                   End Session
                 </button>
               )}
@@ -149,9 +149,9 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
             <button
               type="button"
               onClick={() => void onStartSession()}
-              className="w-full ide-btn ide-btn-primary py-1.5 px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full ide-btn ide-btn-primary h-8 px-3 text-[12px] cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5 shrink-0" />
               Start Session
             </button>
           ) : (
@@ -203,19 +203,19 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
 
           {isOwner && (
             <form onSubmit={handleAddMember} className="mb-2.5 space-y-1.5">
-              <div className="flex gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <input
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Username or email"
-                  className="flex-1 min-w-0 ide-input px-2.5 py-1.5 text-[12px]"
+                  className="flex-1 min-w-0 ide-input h-8 px-2.5 text-[12px]"
                 />
                 <button
                   type="submit"
                   disabled={memberBusy || !identifier.trim()}
                   title="Add Permanent Member"
-                  className="ide-btn ide-btn-primary disabled:opacity-50 px-2.5 py-1 cursor-pointer"
+                  className="ide-btn ide-btn-primary disabled:opacity-50 h-8 w-8 p-0 shrink-0 cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                 </button>
@@ -228,13 +228,13 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
             {members.map((m) => (
               <div
                 key={m.userId}
-                className="flex items-center justify-between px-2.5 py-1.5 ide-card text-[12px]"
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 ide-card text-[12px]"
               >
                 <div className="min-w-0">
-                  <div className="text-[#cccccc] truncate">
+                  <div className="text-[#ededef] truncate">
                     {m.user?.username ?? m.userId}
                   </div>
-                  <div className="text-[10px] text-[#858585]">
+                  <div className="text-[10px] text-[#71747e]">
                     {m.userId === ownerId
                       ? "Owner"
                       : m.permanent
@@ -247,7 +247,7 @@ export const CollaboratorsSidebar: React.FC<CollaboratorsSidebarProps> = ({
                     type="button"
                     title="Remove member"
                     onClick={() => void onRemoveMember(m.userId)}
-                    className="text-[#858585] hover:text-[#f48771] p-1 cursor-pointer"
+                    className="ide-btn ide-btn-ghost h-6 w-6 p-0 shrink-0 hover:text-[#ffa198] hover:bg-[#da3633]/25 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

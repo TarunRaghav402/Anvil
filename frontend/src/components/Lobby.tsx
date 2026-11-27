@@ -127,7 +127,7 @@ export const Lobby: React.FC<LobbyProps> = ({
             <button
               type="button"
               onClick={onClearNotice}
-              className="ide-btn ide-btn-ghost text-xs text-[#ffd180] px-2 py-0.5 ml-4 cursor-pointer"
+              className="ide-btn ide-btn-ghost h-6 px-2.5 text-[11px] text-[#ffd180] ml-4 cursor-pointer"
             >
               Dismiss
             </button>
@@ -146,18 +146,18 @@ export const Lobby: React.FC<LobbyProps> = ({
           <section className="ide-window ide-window-hover p-5 flex flex-col justify-between group">
             <div>
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="p-1.5 rounded-[5px] bg-[#0a84ff]/12 border border-[#0a84ff]/30 text-[#6cb6ff]">
+                <div className="w-7 h-7 flex items-center justify-center rounded-[5px] bg-[#0a84ff]/12 border border-[#0a84ff]/30 text-[#6cb6ff] shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <h2 className="text-[13px] font-semibold text-white tracking-tight">Join Live Session</h2>
               </div>
-              <p className="text-[12px] text-[#8b8f99] leading-relaxed mb-4">
+              <p className="text-[12px] text-[#8b8f99] leading-relaxed mb-4 md:min-h-[38px]">
                 Enter a 6-character session code from your host and select your collaboration role tag.
               </p>
             </div>
             <form onSubmit={handleJoinSession} className="space-y-3.5">
               <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1">
+                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1.5">
                   Session Code
                 </label>
                 <input
@@ -167,18 +167,18 @@ export const Lobby: React.FC<LobbyProps> = ({
                   value={sessionCode}
                   onChange={(e) => setSessionCode(e.target.value.toUpperCase())}
                   placeholder="e.g. K7M9P2"
-                  className="w-full ide-input px-3 py-2 text-[13px] font-mono tracking-widest uppercase"
+                  className="w-full ide-input h-9 px-3 text-[12.5px] font-mono tracking-widest uppercase"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1">
+                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1.5">
                   Your Role Tag
                 </label>
                 <select
                   value={joinRole}
                   onChange={(e) => setJoinRole(e.target.value as ProjectRole)}
-                  className="w-full ide-input px-3 py-2 text-[12px] cursor-pointer"
+                  className="w-full ide-input h-9 px-3 text-[12.5px] cursor-pointer"
                 >
                   {PROJECT_ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -191,8 +191,9 @@ export const Lobby: React.FC<LobbyProps> = ({
               <button
                 type="submit"
                 disabled={joining || sessionCode.trim().length !== 6}
-                className="w-full ide-btn ide-btn-primary disabled:opacity-40 py-2 px-4 text-[12px] font-medium cursor-pointer"
+                className="w-full ide-btn ide-btn-primary disabled:opacity-40 h-9 px-4 text-[12.5px] cursor-pointer"
               >
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
                 {joining ? "Joining..." : "Join Session"}
               </button>
             </form>
@@ -202,18 +203,18 @@ export const Lobby: React.FC<LobbyProps> = ({
           <section className="ide-window ide-window-hover p-5 flex flex-col justify-between group">
             <div>
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="p-1.5 rounded-[5px] bg-[#30d158]/12 border border-[#30d158]/30 text-[#6ee799]">
+                <div className="w-7 h-7 flex items-center justify-center rounded-[5px] bg-[#30d158]/12 border border-[#30d158]/30 text-[#6ee799] shrink-0">
                   <FolderPlus className="w-4 h-4" />
                 </div>
                 <h2 className="text-[13px] font-semibold text-white tracking-tight">New Cloud Project</h2>
               </div>
-              <p className="text-[12px] text-[#8b8f99] leading-relaxed mb-4">
+              <p className="text-[12px] text-[#8b8f99] leading-relaxed mb-4 md:min-h-[38px]">
                 Projects are stored entirely in {APP_NAME}&apos;s cloud SQL &amp; asset storage.
               </p>
             </div>
             <form onSubmit={handleCreateProject} className="space-y-3.5">
               <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1">
+                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1.5">
                   Project Name
                 </label>
                 <input
@@ -223,18 +224,18 @@ export const Lobby: React.FC<LobbyProps> = ({
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="e.g. Pixel Platformer"
-                  className="w-full ide-input px-3 py-2 text-[12px]"
+                  className="w-full ide-input h-9 px-3 text-[12.5px]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1">
+                <label className="block text-[10px] uppercase tracking-wider font-semibold text-[#8b8f99] mb-1.5">
                   Starter Files
                 </label>
                 <select
                   value={newTemplate}
                   onChange={(e) => setNewTemplate(e.target.value as ProjectTemplate)}
-                  className="w-full ide-input px-3 py-2 text-[12px] cursor-pointer"
+                  className="w-full ide-input h-9 px-3 text-[12.5px] cursor-pointer"
                 >
                   {PROJECT_TEMPLATES.map((tpl) => (
                     <option key={tpl} value={tpl}>
@@ -247,8 +248,9 @@ export const Lobby: React.FC<LobbyProps> = ({
               <button
                 type="submit"
                 disabled={creating || !newProjectName.trim()}
-                className="w-full ide-btn ide-btn-primary disabled:opacity-40 py-2 px-4 text-[12px] font-medium cursor-pointer"
+                className="w-full ide-btn ide-btn-primary disabled:opacity-40 h-9 px-4 text-[12.5px] cursor-pointer"
               >
+                <FolderPlus className="w-3.5 h-3.5 shrink-0" />
                 {creating ? "Creating..." : "Create & Open Project"}
               </button>
             </form>
@@ -257,7 +259,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
         {/* Existing Cloud Projects */}
         <section className="ide-window overflow-hidden">
-          <div className="px-4 py-3 bg-[#18191d] border-b border-[#2b2d34] flex items-center justify-between">
+          <div className="h-11 px-4 bg-[#18191d] border-b border-[#2b2d34] flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#d4d6dc] flex items-center gap-2">
               <FolderOpen className="w-3.5 h-3.5 text-[#0a84ff]" />
               Your Cloud Projects
@@ -265,9 +267,9 @@ export const Lobby: React.FC<LobbyProps> = ({
             <button
               type="button"
               onClick={() => void loadProjects()}
-              className="ide-btn ide-btn-secondary text-[11px] flex items-center gap-1.5 px-2.5 py-1 cursor-pointer"
+              className="ide-btn ide-btn-secondary h-7 px-3 text-[11px] cursor-pointer"
             >
-              <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin text-[#0a84ff]" : ""}`} />
+              <RefreshCw className={`w-3 h-3 shrink-0 ${loading ? "animate-spin text-[#0a84ff]" : ""}`} />
               Refresh
             </button>
           </div>
@@ -319,9 +321,9 @@ export const Lobby: React.FC<LobbyProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenProject(p.id, "coder")}
-                    className="shrink-0 ide-btn ide-btn-primary px-3.5 py-1.5 text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
+                    className="shrink-0 ide-btn ide-btn-primary h-8 px-3.5 text-[12px] cursor-pointer"
                   >
-                    <FolderOpen className="w-3.5 h-3.5" />
+                    <FolderOpen className="w-3.5 h-3.5 shrink-0" />
                     Open Workspace
                   </button>
                 </div>

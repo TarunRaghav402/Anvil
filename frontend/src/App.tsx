@@ -46,22 +46,22 @@ class AppErrorBoundary extends Component<
                 </div>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   this.setState({ error: null });
                   this.props.onReset();
                 }}
-                className="flex-1 ide-btn ide-btn-primary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 ide-btn ide-btn-primary h-9 px-4 text-[12px] cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                 Return to Lobby
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="ide-btn ide-btn-secondary py-2 px-4 text-[12px] font-medium cursor-pointer"
+                className="ide-btn ide-btn-secondary h-9 px-4 text-[12px] cursor-pointer"
               >
                 Reload Page
               </button>
@@ -188,7 +188,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={() => setAuthReady(true)}
-            className="mt-1 ide-btn ide-btn-secondary px-3.5 py-1.5 text-[11px] cursor-pointer"
+            className="mt-1 ide-btn ide-btn-secondary h-8 px-3.5 text-[11px] cursor-pointer"
           >
             Continue to Sign In
           </button>
@@ -220,22 +220,22 @@ export const App: React.FC = () => {
               Signed in as <span className="text-white font-mono">{firebaseUser.email}</span>. Make sure the Anvil backend and database emulator are running, then retry or switch accounts.
             </p>
 
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 disabled={retryingSync}
                 onClick={() => void handleRetrySync()}
-                className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[12px] cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${retryingSync ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${retryingSync ? "animate-spin" : ""}`} />
                 {retryingSync ? "Retrying..." : "Retry Connection"}
               </button>
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="ide-btn ide-btn-secondary py-2 px-4 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="ide-btn ide-btn-secondary h-9 px-4 text-[12px] cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
                 Sign Out
               </button>
             </div>

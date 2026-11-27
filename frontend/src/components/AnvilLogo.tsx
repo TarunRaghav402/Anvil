@@ -13,7 +13,7 @@ interface AnvilWordmarkProps {
 export const AnvilMark: React.FC<{ className?: string }> = ({ className = "w-5 h-4" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 40 24"
+    viewBox="0 1.5 40 24"
     className={`inline-block shrink-0 ${className}`}
     aria-hidden="true"
   >
@@ -41,50 +41,30 @@ export const AnvilWordmark: React.FC<AnvilWordmarkProps> = ({
 }) => {
   const iconDims =
     size === "sm"
-      ? "w-[22px] h-[13px]"
+      ? "w-[22px] h-[14px]"
       : size === "lg"
-      ? "w-[40px] h-[24px]"
+      ? "w-[40px] h-[25px]"
       : "w-[28px] h-[17px]";
 
-  const textDims =
+  const labelClass =
     size === "sm"
-      ? { width: 58, height: 18, fontSize: 12.5 }
+      ? "text-[12.5px] tracking-[0.14em]"
       : size === "lg"
-      ? { width: 124, height: 34, fontSize: 25 }
-      : { width: 78, height: 22, fontSize: 15.5 };
+      ? "text-[24px] tracking-[0.16em]"
+      : "text-[15.5px] tracking-[0.15em]";
+
+  const barClass =
+    size === "sm" ? "h-[2px] mt-[2px]" : size === "lg" ? "h-[2.5px] mt-[4px]" : "h-[2px] mt-[2.5px]";
 
   return (
-    <span className={`inline-flex items-center gap-2 shrink-0 ${className}`}>
+    <span className={`inline-flex items-center gap-2 shrink-0 select-none ${className}`}>
       {showMark && <AnvilMark className={iconDims} />}
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width={textDims.width}
-        height={textDims.height}
-        viewBox={`0 0 ${textDims.width} ${textDims.height}`}
-        role="img"
-        aria-label={APP_NAME}
-        className="inline-block shrink-0"
-      >
-        <rect
-          x="0"
-          y={textDims.height - 2}
-          width={textDims.width}
-          height="2"
-          rx="1"
-          fill="#0a84ff"
-        />
-        <text
-          x="0"
-          y={textDims.height - 5.5}
-          fill="#ededef"
-          fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif"
-          fontSize={textDims.fontSize}
-          fontWeight="700"
-          letterSpacing="0.09em"
-        >
+      <span className="inline-flex flex-col justify-center leading-none">
+        <span className={`font-bold text-[#ededef] leading-none pr-0.5 ${labelClass}`}>
           {APP_NAME.toUpperCase()}
-        </text>
-      </svg>
+        </span>
+        <span className={`w-full rounded-[1px] bg-[#0a84ff] ${barClass}`} aria-hidden="true" />
+      </span>
     </span>
   );
 };

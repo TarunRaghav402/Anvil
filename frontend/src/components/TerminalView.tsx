@@ -488,7 +488,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
       {/* Main Interactive Shell Viewport */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Terminal Controls Bar */}
-        <div className="h-7 px-3 bg-[#1b1c20] border-b border-[#2b2d34] flex items-center justify-between text-[11px] shrink-0">
+        <div className="h-8 px-3 bg-[#1b1c20] border-b border-[#2b2d34] flex items-center justify-between text-[11px] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
@@ -503,7 +503,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
               {activeTab.label} — {promptPath}
             </span>
             {activeTab.running && (
-              <span className="text-[10px] font-mono text-[#ffd180] px-1.5 py-0 ide-badge bg-[#ff9f0a]/10 border border-[#ff9f0a]/30">
+              <span className="h-5 inline-flex items-center text-[10px] font-mono text-[#ffd180] px-1.5 ide-badge bg-[#ff9f0a]/10 border border-[#ff9f0a]/30">
                 Running
               </span>
             )}
@@ -515,9 +515,9 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 type="button"
                 onClick={() => executeCommandInTab(activeTab.id, runnableCommand)}
                 title={`Run ${activeNode.name} in terminal`}
-                className="ide-btn ide-btn-active px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                className="ide-btn ide-btn-active h-6 px-2.5 text-[10.5px] cursor-pointer"
               >
-                <Play className="w-2.5 h-2.5" />
+                <Play className="w-3 h-3 shrink-0" />
                 Run {activeNode.name}
               </button>
             )}
@@ -527,9 +527,9 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 type="button"
                 onClick={() => socket?.emit("terminal:signal", { termId: activeTab.id, signal: "SIGINT" })}
                 title="Interrupt Running Process (Ctrl+C)"
-                className="ide-btn ide-btn-danger px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                className="ide-btn ide-btn-danger h-6 px-2.5 text-[10.5px] cursor-pointer"
               >
-                <Square className="w-2.5 h-2.5" />
+                <Square className="w-3 h-3 shrink-0" />
                 Stop (^C)
               </button>
             )}
@@ -539,7 +539,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
               onClick={handleAddTerminal}
               disabled={tabs.length >= MAX_TABS}
               title="New Terminal (Ctrl+Shift+`)"
-              className="ide-btn ide-btn-ghost disabled:opacity-35 p-1 cursor-pointer sm:hidden"
+              className="ide-btn ide-btn-ghost disabled:opacity-35 h-6 w-6 p-0 cursor-pointer sm:hidden"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -550,18 +550,18 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                 setTabs((prev) => prev.map((t) => (t.id === activeTab.id ? { ...t, lines: [] } : t)))
               }
               title="Clear Terminal (Ctrl+L)"
-              className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
             >
-              <Ban className="w-3 h-3" />
+              <Ban className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={onToggleMaximize}
               title={isMaximized ? "Restore Panel Size" : "Maximize Terminal Panel"}
-              className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
             >
-              {isMaximized ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+              {isMaximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -601,13 +601,13 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
           ))}
 
           {/* Live Prompt / Stdin Input Row */}
-          <div className="flex items-center gap-1.5 mt-0.5">
+          <div className="flex items-center gap-1.5 mt-0.5 leading-[1.48]">
             {activeTab.running ? (
-              <span className="text-[#ffd180] shrink-0 text-[11px] font-semibold select-none">
+              <span className="text-[#ffd180] shrink-0 text-[12px] font-semibold select-none">
                 stdin &rsaquo;
               </span>
             ) : (
-              <span className="shrink-0 select-none">
+              <span className="shrink-0 select-none text-[12.5px] leading-[1.48]">
                 <span className="text-[#30d158] font-semibold">{username}@anvil</span>
                 <span className="text-[#6d707a]">:</span>
                 <span className="text-[#6cb6ff]">{promptPath}</span>
@@ -635,7 +635,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                   ? "Enter command (e.g. ls, python3 main.py, node main.js)..."
                   : "Connecting shell..."
               }
-              className="flex-1 min-w-0 bg-transparent text-[#ffffff] placeholder:text-[#555863] focus:outline-none font-mono text-[12.5px] caret-[#0a84ff]"
+              className="flex-1 min-w-0 bg-transparent text-[#ffffff] placeholder:text-[#555863] focus:outline-none font-mono text-[12.5px] leading-[1.48] caret-[#0a84ff] p-0"
             />
           </div>
           <div ref={scrollEndRef} />
@@ -644,9 +644,9 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
 
       {/* VS Code-style Right Terminal Instances Sidebar */}
       <aside className="w-44 shrink-0 border-l border-[#2b2d34] bg-[#18191d] hidden sm:flex flex-col">
-        <div className="h-7 px-2.5 border-b border-[#2b2d34] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b8f99]">
+        <div className="h-8 px-2.5 border-b border-[#2b2d34] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b8f99] shrink-0">
           <span className="flex items-center gap-1.5">
-            <SquareTerminal className="w-3 h-3 text-[#0a84ff]" />
+            <SquareTerminal className="w-3.5 h-3.5 text-[#0a84ff]" />
             Shells ({tabs.length}/{MAX_TABS})
           </span>
           <button
@@ -654,7 +654,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
             onClick={handleAddTerminal}
             disabled={tabs.length >= MAX_TABS}
             title="New Terminal (Ctrl+Shift+`)"
-            className="ide-btn ide-btn-ghost disabled:opacity-35 p-0.5 cursor-pointer"
+            className="ide-btn ide-btn-ghost disabled:opacity-35 h-6 w-6 p-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -670,7 +670,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                   setActiveTabId(tab.id);
                   setTimeout(() => inputRef.current?.focus(), 20);
                 }}
-                className={`group flex items-center justify-between gap-1.5 px-2.5 py-1 text-[11px] font-mono cursor-pointer border-l-2 transition-colors ${
+                className={`group h-7 flex items-center justify-between gap-1.5 px-2.5 text-[11px] font-mono cursor-pointer border-l-2 transition-colors ${
                   isSelected
                     ? "bg-[#23262f] border-l-[#0a84ff] text-white"
                     : "hover:bg-[#1f2128] border-l-transparent text-[#8b8f99]"
@@ -694,7 +694,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                     handleKillTerminal(tab.id);
                   }}
                   title="Kill Terminal"
-                  className="opacity-50 group-hover:opacity-100 p-0.5 rounded-[3px] hover:bg-[#3c1e1e] text-[#8b8f99] hover:text-[#ffa198] cursor-pointer shrink-0 transition-opacity"
+                  className="opacity-50 group-hover:opacity-100 ide-btn ide-btn-ghost h-5 w-5 p-0 hover:bg-[#3c1e1e] hover:text-[#ffa198] cursor-pointer shrink-0 transition-opacity"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>

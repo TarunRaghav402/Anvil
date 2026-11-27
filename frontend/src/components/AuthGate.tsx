@@ -370,9 +370,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
             <button
               type="submit"
               disabled={busy || verifyCode.trim().length !== 6}
-              className="w-full ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               Verify Email
             </button>
           </form>
@@ -383,7 +383,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 type="button"
                 disabled={busy}
                 onClick={() => void handleQuickVerify()}
-                className="w-full ide-btn ide-btn-success disabled:opacity-50 py-2 px-4 text-[13px] font-medium cursor-pointer"
+                className="w-full ide-btn ide-btn-success disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
               >
                 Verify Now (Quick Verify)
               </button>
@@ -404,9 +404,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                   .catch((err) => setError(formatFirebaseAuthError(err)))
                   .finally(() => setBusy(false));
               }}
-              className="w-full ide-btn ide-btn-secondary disabled:opacity-50 py-2 px-4 text-[13px] flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full ide-btn ide-btn-secondary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#30d158]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#30d158] shrink-0" />
               I Verified My Email — Continue
             </button>
 
@@ -414,18 +414,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
               type="button"
               disabled={busy}
               onClick={() => void requestVerificationCode()}
-              className="w-full ide-btn ide-btn-secondary disabled:opacity-50 py-2 px-4 text-[13px] flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full ide-btn ide-btn-secondary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${busy ? "animate-spin" : ""}`} />
               Resend Verification Code
             </button>
 
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="w-full ide-btn ide-btn-ghost py-2 px-4 text-[12px] flex items-center justify-center gap-2 mt-1 cursor-pointer"
+              className="w-full ide-btn ide-btn-ghost h-8 px-4 text-[12px] mt-1 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
               Sign Out / Switch Account
             </button>
           </div>
@@ -440,21 +440,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
       <AnvilStudioBackdrop />
       <div className="relative z-10 min-h-full flex items-center justify-center">
         <div className="w-full max-w-md ide-window ide-sheet-enter overflow-hidden">
-        <div className="bg-[#18191d] border-b border-[#2b2d34] px-5 py-3 flex items-center justify-between gap-2">
+        <div className="h-11 bg-[#18191d] border-b border-[#2b2d34] px-5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <AnvilWordmark size="sm" />
             <span className="text-[11px] text-[#8b8f99] border-l border-[#2b2d34] pl-2.5 truncate">
               {APP_TAGLINE}
             </span>
           </div>
-          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99] shrink-0">
+          <span className="h-5 inline-flex items-center text-[10px] font-mono uppercase tracking-wider px-2 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99] shrink-0">
             IDE
           </span>
         </div>
 
         {view !== "forgot" ? (
-          <div className="px-6 pt-5 pb-1">
-            <div className="grid grid-cols-2 p-1 rounded-[6px] bg-[#111215] border border-[#2b2d34]">
+          <div className="px-6 pt-5 pb-0">
+            <div className="grid grid-cols-2 h-8 p-0.5 rounded-[6px] bg-[#111215] border border-[#2b2d34]">
               <button
                 type="button"
                 onClick={() => {
@@ -462,9 +462,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                   setError(null);
                   setInfo(null);
                 }}
-                className={`py-1.5 rounded-[4px] text-[12px] font-medium tracking-wide cursor-pointer transition-all ${
+                className={`h-full inline-flex items-center justify-center rounded-[4px] text-[12px] font-medium tracking-wide cursor-pointer transition-all ${
                   view === "login"
-                    ? "bg-[#252830] text-white border border-[#363a45]"
+                    ? "bg-[#272a33] text-white border border-[#3a3e4b] shadow-sm"
                     : "text-[#8b8f99] hover:text-[#d4d6dc] border border-transparent"
                 }`}
               >
@@ -477,9 +477,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                   setError(null);
                   setInfo(null);
                 }}
-                className={`py-1.5 rounded-[4px] text-[12px] font-medium tracking-wide cursor-pointer transition-all ${
+                className={`h-full inline-flex items-center justify-center rounded-[4px] text-[12px] font-medium tracking-wide cursor-pointer transition-all ${
                   view === "register"
-                    ? "bg-[#252830] text-white border border-[#363a45]"
+                    ? "bg-[#272a33] text-white border border-[#3a3e4b] shadow-sm"
                     : "text-[#8b8f99] hover:text-[#d4d6dc] border border-transparent"
                 }`}
               >
@@ -488,9 +488,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
             </div>
           </div>
         ) : (
-          <div className="px-5 py-3 border-b border-[#2b2d34] bg-[#18191d] flex items-center justify-between">
+          <div className="h-10 px-5 border-b border-[#2b2d34] bg-[#18191d] flex items-center justify-between">
             <span className="text-[12px] font-medium tracking-wide text-white flex items-center gap-2">
-              <KeyRound className="w-3.5 h-3.5 text-[#0a84ff]" />
+              <KeyRound className="w-3.5 h-3.5 text-[#0a84ff] shrink-0" />
               Reset Password
             </span>
             <button
@@ -501,9 +501,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 setError(null);
                 setInfo(null);
               }}
-              className="ide-btn ide-btn-ghost text-[11px] text-[#6cb6ff] hover:text-white px-2.5 py-1 flex items-center gap-1 cursor-pointer"
+              className="ide-btn ide-btn-ghost h-7 px-2.5 text-[11px] text-[#6cb6ff] hover:text-white cursor-pointer"
             >
-              <ArrowLeft className="w-3 h-3" />
+              <ArrowLeft className="w-3 h-3 shrink-0" />
               Back to Sign In
             </button>
           </div>
@@ -535,7 +535,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="e.g. alice"
                 autoComplete="username"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
@@ -552,7 +552,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                     setError(null);
                     setInfo(null);
                   }}
-                  className="text-[11px] text-[#6cb6ff] hover:underline cursor-pointer"
+                  className="text-[11px] text-[#6cb6ff] hover:text-white hover:underline rounded-[3px] px-1 -mr-1 cursor-pointer transition-colors"
                 >
                   Forgot password?
                 </button>
@@ -565,14 +565,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[13px] font-medium cursor-pointer"
+              className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
               {busy ? "Signing In..." : `Sign In to ${APP_NAME}`}
             </button>
@@ -605,7 +605,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="e.g. alex_dev"
                 autoComplete="username"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
@@ -620,7 +620,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@studio.dev"
                 autoComplete="email"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
@@ -636,14 +636,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
                 autoComplete="new-password"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[13px] font-medium cursor-pointer"
+              className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
               {busy ? "Creating Account..." : `Register for ${APP_NAME}`}
             </button>
@@ -674,14 +674,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setForgotEmail(e.target.value)}
                 placeholder="you@studio.dev"
                 autoComplete="email"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[13px] font-medium cursor-pointer"
+              className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
             >
               {busy ? "Sending Code..." : "Send Reset Code"}
             </button>
@@ -738,7 +738,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
                 autoComplete="new-password"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
@@ -754,23 +754,23 @@ export const AuthGate: React.FC<AuthGateProps> = ({ firebaseUser, onVerified }) 
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
                 autoComplete="new-password"
-                className="w-full ide-input px-3 py-2 text-[13px]"
+                className="w-full ide-input h-9 px-3 text-[13px]"
               />
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void handleForgotSendCode({ preventDefault: () => {} } as React.FormEvent)}
-                className="ide-btn ide-btn-secondary px-4 py-2 text-[12px] cursor-pointer"
+                className="ide-btn ide-btn-secondary h-9 px-4 text-[12px] cursor-pointer"
               >
                 Resend
               </button>
               <button
                 type="submit"
                 disabled={busy || resetCode.trim().length !== 6}
-                className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 py-2 px-4 text-[13px] font-medium cursor-pointer"
+                className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[13px] cursor-pointer"
               >
                 {busy ? "Resetting..." : "Reset Password"}
               </button>

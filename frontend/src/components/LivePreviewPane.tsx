@@ -93,7 +93,7 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
             value={cleanEntry}
             onChange={(e) => void onChangeEntryFile(e.target.value)}
             title="Preview Entry File"
-            className="ide-input px-2 py-0.5 text-[11px] font-mono max-w-[140px]"
+            className="ide-input h-6 px-2 text-[11px] font-mono max-w-[140px] cursor-pointer"
           >
             {!htmlFiles.includes(cleanEntry) && <option value={cleanEntry}>{cleanEntry}</option>}
             {htmlFiles.map((f) => (
@@ -109,7 +109,7 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
             type="button"
             title="Refresh Live Preview"
             onClick={() => setManualTick((t) => t + 1)}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -117,7 +117,7 @@ export const LivePreviewPane: React.FC<LivePreviewPaneProps> = ({
             type="button"
             title="Open Preview in New Tab"
             onClick={() => void handleOpenInNewTab()}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </button>

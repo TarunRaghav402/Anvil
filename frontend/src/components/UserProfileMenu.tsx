@@ -181,21 +181,19 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
         <button
           type="button"
           onClick={() => setDropdownOpen((prev) => !prev)}
-          className={`ide-btn h-6 flex items-center gap-1.5 pl-1 pr-2 cursor-pointer ${
-            dropdownOpen
-              ? "ide-btn-active text-white"
-              : "bg-[#23252c] border-[#323540] hover:border-[#444854] hover:bg-[#2a2d35] text-[#ededef]"
-          }`}
+          className={`ide-btn h-7 cursor-pointer ${
+            compact ? "px-1.5" : "pl-1.5 pr-2"
+          } ${dropdownOpen ? "ide-btn-active text-white" : "ide-btn-secondary"}`}
           title="Account & Profile"
         >
           {/* Compact Monogram Square */}
-          <div className="w-4 h-4 rounded-[3px] bg-[#007acc] text-white font-mono text-[9px] font-bold flex items-center justify-center">
+          <div className="w-[18px] h-[18px] rounded-[3px] bg-[#007acc] text-white font-mono text-[9.5px] font-bold flex items-center justify-center shrink-0">
             {initials}
           </div>
 
           {!compact && (
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-mono tracking-tight font-medium max-w-[120px] truncate">
+              <span className="text-[11.5px] font-mono tracking-tight font-medium max-w-[120px] truncate">
                 {user.username}
               </span>
               {renderTierBadge("sm")}
@@ -203,7 +201,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
           )}
 
           <ChevronDown
-            className={`w-3 h-3 text-[#8b8f99] transition-transform duration-150 ${
+            className={`w-3 h-3 text-[#8b8f99] shrink-0 transition-transform duration-150 ${
               dropdownOpen ? "rotate-180 text-white" : ""
             }`}
           />
@@ -240,9 +238,9 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   setEditError(null);
                   setModalOpen(true);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center gap-2.5 transition-colors cursor-pointer group"
+                className="w-full h-8 px-2.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center gap-2.5 transition-colors cursor-pointer group"
               >
-                <User className="w-3.5 h-3.5 text-[#6cb6ff] group-hover:text-white transition-colors" />
+                <User className="w-3.5 h-3.5 text-[#6cb6ff] group-hover:text-white shrink-0 transition-colors" />
                 <span>Profile Details</span>
               </button>
 
@@ -254,9 +252,9 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   setEditError(null);
                   setModalOpen(true);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center gap-2.5 transition-colors cursor-pointer group"
+                className="w-full h-8 px-2.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center gap-2.5 transition-colors cursor-pointer group"
               >
-                <Edit2 className="w-3.5 h-3.5 text-[#6cb6ff] group-hover:text-white transition-colors" />
+                <Edit2 className="w-3.5 h-3.5 text-[#6cb6ff] group-hover:text-white shrink-0 transition-colors" />
                 <span>Edit Profile</span>
               </button>
 
@@ -266,10 +264,10 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   setDropdownOpen(false);
                   setSubscriptionOpen(true);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center justify-between transition-colors cursor-pointer group"
+                className="w-full h-8 px-2.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center justify-between transition-colors cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5">
-                  <CreditCard className="w-3.5 h-3.5 text-[#7c7aff] group-hover:text-white transition-colors" />
+                  <CreditCard className="w-3.5 h-3.5 text-[#7c7aff] group-hover:text-white shrink-0 transition-colors" />
                   <span>Subscription & Plans</span>
                 </div>
                 {tier === "free" && (
@@ -282,16 +280,16 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
               <button
                 type="button"
                 onClick={copyUserId}
-                className="w-full px-2.5 py-1.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center justify-between transition-colors cursor-pointer group"
+                className="w-full h-8 px-2.5 rounded-[4px] text-left text-[12px] text-[#d4d6dc] hover:text-white hover:bg-[#007acc] flex items-center justify-between transition-colors cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5">
-                  <KeyRound className="w-3.5 h-3.5 text-[#8b8f99] group-hover:text-white transition-colors" />
+                  <KeyRound className="w-3.5 h-3.5 text-[#8b8f99] group-hover:text-white shrink-0 transition-colors" />
                   <span>Copy User ID</span>
                 </div>
                 {copiedId ? (
-                  <Check className="w-3.5 h-3.5 text-[#30d158] group-hover:text-white" />
+                  <Check className="w-3.5 h-3.5 text-[#30d158] group-hover:text-white shrink-0" />
                 ) : (
-                  <Copy className="w-3 h-3 text-[#6d707a] group-hover:text-white transition-colors" />
+                  <Copy className="w-3 h-3 text-[#6d707a] group-hover:text-white shrink-0 transition-colors" />
                 )}
               </button>
             </div>
@@ -306,9 +304,9 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   setDropdownOpen(false);
                   await onSignOut();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-[4px] text-left text-[12px] text-[#ffa198] hover:text-white hover:bg-[#da3633] flex items-center gap-2.5 transition-colors cursor-pointer group"
+                className="w-full h-8 px-2.5 rounded-[4px] text-left text-[12px] text-[#ffa198] hover:text-white hover:bg-[#da3633] flex items-center gap-2.5 transition-colors cursor-pointer group"
               >
-                <LogOut className="w-3.5 h-3.5 text-[#f85149] group-hover:text-white transition-colors" />
+                <LogOut className="w-3.5 h-3.5 text-[#f85149] group-hover:text-white shrink-0 transition-colors" />
                 <span>Sign Out</span>
               </button>
             </div>
@@ -337,9 +335,9 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="h-11 shrink-0 bg-[#18191d] border-b border-[#2b2d34] px-4 flex items-center justify-between">
+                  <div className="h-11 shrink-0 bg-[#18191d] border-b border-[#2b2d34] px-5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-[#0a84ff]" />
+                      <Shield className="w-4 h-4 text-[#0a84ff] shrink-0" />
                       <span className="text-[13px] font-semibold text-white tracking-tight">
                         {isEditing ? "Edit Profile Details" : "Account & Profile"}
                       </span>
@@ -347,7 +345,8 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                     <button
                       type="button"
                       onClick={closeProfileModal}
-                      className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+                      title="Close"
+                      className="ide-btn ide-btn-ghost h-7 w-7 p-0 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -403,7 +402,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       value={editUsername}
                       onChange={(e) => setEditUsername(e.target.value)}
                       placeholder="Enter new username"
-                      className="w-full ide-input px-3 py-1.5 text-[13px] font-mono"
+                      className="w-full ide-input h-9 px-3 text-[13px] font-mono"
                     />
                     <span className="text-[10px] text-[#71747e] mt-1 block">
                       Syncs across Firebase Authentication and PostgreSQL database.
@@ -416,7 +415,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                         Email Address (Read-Only)
                       </label>
                       <span className="text-[10px] text-[#ff9f0a] flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> Cannot be changed
+                        <Lock className="w-3 h-3 shrink-0" /> Cannot be changed
                       </span>
                     </div>
                     <input
@@ -424,7 +423,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       readOnly
                       disabled
                       value={user.email}
-                      className="w-full rounded-[5px] bg-[#111215] border border-[#25272d] px-3 py-1.5 text-[13px] text-[#6d707a] font-mono cursor-not-allowed select-none"
+                      className="w-full h-9 rounded-[5px] bg-[#111215] border border-[#25272d] px-3 text-[13px] text-[#6d707a] font-mono cursor-not-allowed select-none"
                     />
                   </div>
 
@@ -435,7 +434,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                     <select
                       value={editRole}
                       onChange={(e) => setEditRole(e.target.value)}
-                      className="w-full ide-input px-3 py-1.5 text-[13px] cursor-pointer"
+                      className="w-full ide-input h-9 px-3 text-[13px] cursor-pointer"
                     >
                       <option value="Lead Developer">Lead Developer</option>
                       <option value="Developer">Developer</option>
@@ -470,13 +469,13 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                   </div>
 
                   {/* Buttons */}
-                  <div className="pt-1.5 flex items-center gap-2">
+                  <div className="pt-1.5 flex items-center gap-2.5">
                     <button
                       type="submit"
                       disabled={saving}
-                      className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 py-1.5 px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 ide-btn ide-btn-primary disabled:opacity-50 h-9 px-3.5 text-[12px] cursor-pointer"
                     >
-                      <Save className="w-3.5 h-3.5" />
+                      <Save className="w-3.5 h-3.5 shrink-0" />
                       {saving ? "Saving to Firebase..." : "Save Changes"}
                     </button>
                     <button
@@ -487,7 +486,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                         setEditUsername(user.username);
                         setEditError(null);
                       }}
-                      className="ide-btn ide-btn-secondary py-1.5 px-3 text-[12px] cursor-pointer"
+                      className="ide-btn ide-btn-secondary h-9 px-4 text-[12px] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -497,14 +496,14 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                 <div className="space-y-3 ide-panel-enter">
                   {/* Account Details Grid */}
                   <div className="space-y-2.5 ide-card p-3.5 text-[12px]">
-                    <div className="flex items-center justify-between py-1 border-b border-[#25272d]">
+                    <div className="flex items-center justify-between min-h-[28px] py-1 border-b border-[#25272d]">
                       <span className="text-[#8b8f99]">Unique UID</span>
                       <div className="flex items-center gap-1.5 font-mono text-[#ededef]">
                         <span className="text-[11px] truncate max-w-[180px]">{user.id}</span>
                         <button
                           type="button"
                           onClick={copyUserId}
-                          className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+                          className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
                           title="Copy UID"
                         >
                           {copiedId ? (
@@ -516,7 +515,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 py-1 border-b border-[#25272d]">
+                    <div className="flex items-center justify-between gap-3 min-h-[28px] py-1 border-b border-[#25272d]">
                       <span className="text-[#8b8f99] shrink-0">Email</span>
                       <span
                         className="text-[#ededef] font-mono flex items-center gap-1.5 min-w-0"
@@ -527,14 +526,14 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between py-1 border-b border-[#25272d]">
+                    <div className="flex items-center justify-between min-h-[28px] py-1 border-b border-[#25272d]">
                       <span className="text-[#8b8f99]">Member Since</span>
                       <span className="text-[#ededef]">
                         {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Active Member"}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between py-1 border-b border-[#25272d]">
+                    <div className="flex items-center justify-between min-h-[28px] py-1 border-b border-[#25272d]">
                       <span className="text-[#8b8f99]">Subscription Plan</span>
                       <div className="flex items-center gap-2">
                         {renderTierBadge("sm")}
@@ -544,17 +543,17 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                             setModalOpen(false);
                             setSubscriptionOpen(true);
                           }}
-                          className="text-[11px] text-[#b4b2ff] hover:text-white hover:underline cursor-pointer"
+                          className="ide-btn ide-btn-ghost h-6 px-2 text-[11px] text-[#b4b2ff] hover:text-white cursor-pointer"
                         >
                           Manage Plan
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between py-1">
+                    <div className="flex items-center justify-between min-h-[28px] py-1">
                       <span className="text-[#8b8f99]">Workspace Role</span>
                       <span className="text-[#6cb6ff] font-medium flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
+                        <Sparkles className="w-3 h-3 shrink-0" />
                         {user.role || "Developer"}
                       </span>
                     </div>
@@ -566,9 +565,9 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
                       setIsEditing(true);
                       setEditError(null);
                     }}
-                    className="w-full ide-btn ide-btn-secondary py-1.5 px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full ide-btn ide-btn-secondary h-9 px-3.5 text-[12px] cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#0a84ff]" />
+                    <Edit2 className="w-3.5 h-3.5 text-[#0a84ff] shrink-0" />
                     Edit Profile Details
                   </button>
                 </div>
@@ -584,23 +583,23 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="shrink-0 bg-[#18191d] border-t border-[#2b2d34] px-5 py-3 flex items-center justify-between">
+            <div className="h-12 shrink-0 bg-[#18191d] border-t border-[#2b2d34] px-5 flex items-center justify-between">
               <button
                 type="button"
                 onClick={async () => {
                   setModalOpen(false);
                   await onSignOut();
                 }}
-                className="ide-btn ide-btn-danger flex items-center gap-1.5 text-[12px] px-3 py-1 cursor-pointer"
+                className="ide-btn ide-btn-danger h-8 px-3.5 text-[12px] cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
                 Sign Out
               </button>
 
               <button
                 type="button"
                 onClick={closeProfileModal}
-                className="ide-btn ide-btn-secondary px-3.5 py-1 text-[12px] font-medium cursor-pointer"
+                className="ide-btn ide-btn-secondary h-8 px-4 text-[12px] cursor-pointer"
               >
                 Close
               </button>

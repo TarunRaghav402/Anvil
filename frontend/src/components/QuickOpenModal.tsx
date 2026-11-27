@@ -57,8 +57,8 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
         className="w-full max-w-xl ide-window ide-sheet-enter overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-[#2b2d34] bg-[#18191d]">
-          <Search className="w-4 h-4 text-[#0a84ff]" />
+        <div className="h-10 flex items-center gap-2.5 px-3.5 border-b border-[#2b2d34] bg-[#18191d]">
+          <Search className="w-4 h-4 text-[#0a84ff] shrink-0" />
           <input
             autoFocus
             type="text"
@@ -86,9 +86,9 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
             placeholder="Quick Open file by name (Ctrl/Cmd+P)..."
             className="flex-1 bg-transparent focus:outline-none text-[13px] text-white font-mono placeholder:text-[#6d707a]"
           />
-          <span className="text-[10px] font-mono px-1.5 py-0.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99]">
+          <kbd className="h-5 inline-flex items-center text-[10px] font-mono px-1.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99] shrink-0">
             ESC
-          </span>
+          </kbd>
         </div>
 
         <div className="max-h-72 overflow-y-auto py-1">
@@ -103,7 +103,7 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
                   onSelect(file);
                   onClose();
                 }}
-                className={`w-full text-left px-3.5 py-1.5 flex items-center gap-2 text-[12px] font-mono cursor-pointer border-l-2 transition-colors ${
+                className={`w-full h-8 text-left px-3.5 flex items-center gap-2 text-[12px] font-mono cursor-pointer border-l-2 transition-colors ${
                   idx === selectedIdx
                     ? "bg-[#232732] border-l-[#0a84ff] text-white"
                     : "hover:bg-[#23252c] border-l-transparent text-[#d4d6dc]"

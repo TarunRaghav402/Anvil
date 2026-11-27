@@ -114,8 +114,8 @@ export const DesktopOnlyGate: React.FC<DesktopOnlyGateProps> = ({ children }) =>
           </div>
 
           {/* Action guidance */}
-          <div className="pt-2 border-t border-[#2b2d34] flex items-center justify-center gap-2 text-[11px] text-[#8b8f99]">
-            <Laptop className="w-4 h-4 text-[#0a84ff]" />
+          <div className="pt-3 border-t border-[#2b2d34] flex items-center justify-center gap-2 text-[11px] text-[#8b8f99]">
+            <Laptop className="w-4 h-4 text-[#0a84ff] shrink-0" />
             <span>Please open on macOS, Windows, or Linux.</span>
           </div>
         </div>

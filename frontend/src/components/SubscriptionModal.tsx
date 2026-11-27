@@ -77,9 +77,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="h-11 shrink-0 bg-[#18191d] border-b border-[#2b2d34] px-4 flex items-center justify-between">
+          <div className="h-11 shrink-0 bg-[#18191d] border-b border-[#2b2d34] px-5 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#7c7aff]" />
+              <Sparkles className="w-4 h-4 text-[#7c7aff] shrink-0" />
               <span className="text-[13px] font-semibold text-white tracking-tight">
                 Anvil Subscription & Plans
               </span>
@@ -87,7 +87,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+              title="Close"
+              className="ide-btn ide-btn-ghost h-7 w-7 p-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -175,7 +176,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="w-full ide-btn ide-btn-secondary opacity-70 py-1.5 px-3 text-[12px] font-medium cursor-default text-center"
+                    className="w-full ide-btn ide-btn-secondary opacity-70 h-9 px-3.5 text-[12px] cursor-default"
                   >
                     Current Plan
                   </button>
@@ -183,7 +184,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="w-full ide-btn ide-btn-secondary opacity-70 py-1.5 px-3 text-[12px] font-medium cursor-default text-center"
+                    className="w-full ide-btn ide-btn-secondary opacity-70 h-9 px-3.5 text-[12px] cursor-default"
                   >
                     Included in Admin
                   </button>
@@ -192,7 +193,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     type="button"
                     onClick={() => handleSubscribe("free")}
                     disabled={loadingTier !== null}
-                    className="w-full ide-btn ide-btn-secondary py-1.5 px-3 text-[12px] font-medium cursor-pointer"
+                    className="w-full ide-btn ide-btn-secondary h-9 px-3.5 text-[12px] cursor-pointer"
                   >
                     {loadingTier === "free" ? "Switching..." : "Switch to Free"}
                   </button>
@@ -260,18 +261,18 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
               <div>
                 {currentTier === "pro" ? (
-                  <div className="flex items-center justify-between rounded-[5px] bg-[#5e5ce6]/20 border border-[#5e5ce6]/50 text-[#e4e3ff] py-1.5 px-3 text-[12px] font-medium">
+                  <div className="h-9 flex items-center justify-between rounded-[5px] bg-[#5e5ce6]/20 border border-[#5e5ce6]/50 text-[#e4e3ff] px-3.5 text-[12px] font-medium">
                     <span className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#b4b2ff]" />
+                      <Check className="w-3.5 h-3.5 text-[#b4b2ff] shrink-0" />
                       Active Pro Subscription
                     </span>
-                    <span className="text-[11px] text-[#b4b2ff]">$19/mo</span>
+                    <span className="text-[11px] font-mono text-[#b4b2ff]">$19/mo</span>
                   </div>
                 ) : currentTier === "admin" ? (
                   <button
                     type="button"
                     disabled
-                    className="w-full ide-btn ide-btn-secondary opacity-70 py-1.5 px-3 text-[12px] font-medium cursor-default text-center"
+                    className="w-full ide-btn ide-btn-secondary opacity-70 h-9 px-3.5 text-[12px] cursor-default"
                   >
                     Included with Admin Tier
                   </button>
@@ -280,13 +281,13 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     type="button"
                     onClick={() => handleSubscribe("pro")}
                     disabled={loadingTier !== null}
-                    className="w-full ide-btn ide-btn-pro py-2 px-4 text-[12px] font-semibold cursor-pointer flex items-center justify-center gap-2 group"
+                    className="w-full ide-btn ide-btn-pro h-9 px-4 text-[12px] font-semibold cursor-pointer gap-2 group"
                   >
-                    <Zap className="w-3.5 h-3.5 fill-white" />
+                    <Zap className="w-3.5 h-3.5 fill-white shrink-0" />
                     <span>
                       {loadingTier === "pro" ? "Activating Pro..." : "Upgrade to Pro ($19)"}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform shrink-0" />
                   </button>
                 )}
               </div>
@@ -295,12 +296,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="shrink-0 bg-[#18191d] border-t border-[#2b2d34] px-5 py-3 flex items-center justify-between text-[11px] text-[#8b8f99]">
+          <div className="h-12 shrink-0 bg-[#18191d] border-t border-[#2b2d34] px-5 flex items-center justify-between text-[11px] text-[#8b8f99]">
             <span>Cancel or switch plans anytime. Billed monthly.</span>
             <button
               type="button"
               onClick={onClose}
-              className="ide-btn ide-btn-secondary px-3.5 py-1 text-[12px] font-medium cursor-pointer"
+              className="ide-btn ide-btn-secondary h-8 px-4 text-[12px] cursor-pointer"
             >
               Close
             </button>

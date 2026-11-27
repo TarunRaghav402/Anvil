@@ -11,7 +11,9 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
+  Pencil,
   RefreshCw,
+  Trash2,
   Upload,
 } from "lucide-react";
 import type { AnvilProjectNode, OnlinePresenceEntry } from "../types/anvil";
@@ -371,7 +373,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         }
       }}
     >
-      <div className="h-8 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
+      <div className="h-9 px-3 flex items-center justify-between border-b border-[#2b2d34] shrink-0">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8b8f99]">
           Explorer
         </span>
@@ -380,7 +382,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="New File"
             onClick={() => startCreate(selectedFolderId, "text_file")}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <FilePlus className="w-3.5 h-3.5" />
           </button>
@@ -388,7 +390,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="New Folder"
             onClick={() => startCreate(selectedFolderId, "folder")}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5" />
           </button>
@@ -396,7 +398,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Upload Assets"
             onClick={() => triggerUploadDialog(selectedFolderId)}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
           </button>
@@ -404,7 +406,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Refresh Explorer"
             onClick={() => void onRefresh()}
-            className="ide-btn ide-btn-ghost p-1 cursor-pointer"
+            className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -459,9 +461,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               startCreate(targetParent, "text_file");
             }}
-            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
+            className="w-full h-7 text-left px-2.5 rounded-[4px] flex items-center gap-2 hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
-            New File
+            <FilePlus className="w-3.5 h-3.5 shrink-0 opacity-80" />
+            <span>New File</span>
           </button>
           <button
             type="button"
@@ -472,9 +475,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               startCreate(targetParent, "folder");
             }}
-            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
+            className="w-full h-7 text-left px-2.5 rounded-[4px] flex items-center gap-2 hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
-            New Folder
+            <FolderPlus className="w-3.5 h-3.5 shrink-0 opacity-80" />
+            <span>New Folder</span>
           </button>
           <button
             type="button"
@@ -485,9 +489,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   : contextMenu.targetNode?.parentId ?? null;
               triggerUploadDialog(targetParent);
             }}
-            className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
+            className="w-full h-7 text-left px-2.5 rounded-[4px] flex items-center gap-2 hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
           >
-            Upload
+            <Upload className="w-3.5 h-3.5 shrink-0 opacity-80" />
+            <span>Upload</span>
           </button>
           {contextMenu.targetNode && (
             <>
@@ -495,9 +500,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => startRename(contextMenu.targetNode!)}
-                className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
+                className="w-full h-7 text-left px-2.5 rounded-[4px] flex items-center gap-2 hover:bg-[#007acc] hover:text-white cursor-pointer transition-colors"
               >
-                Rename
+                <Pencil className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                <span>Rename</span>
               </button>
               <button
                 type="button"
@@ -506,9 +512,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   setContextMenu(null);
                   void onDeleteNode(node.id);
                 }}
-                className="w-full text-left px-2.5 py-1 rounded-[4px] hover:bg-[#da3633] text-[#ffa198] hover:text-white cursor-pointer transition-colors"
+                className="w-full h-7 text-left px-2.5 rounded-[4px] flex items-center gap-2 hover:bg-[#da3633] text-[#ffa198] hover:text-white cursor-pointer transition-colors"
               >
-                Delete
+                <Trash2 className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                <span>Delete</span>
               </button>
             </>
           )}
