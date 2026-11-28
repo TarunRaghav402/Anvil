@@ -5,9 +5,11 @@ import {
   Archive,
   ArrowLeft,
   Check,
+  Cloud,
   Copy,
   Files,
   GitBranch,
+  History,
   MessageSquare,
   PanelRight,
   Play,
@@ -29,6 +31,8 @@ import type {
   AnvilProjectNode,
   AnvilSession,
   AnvilUser,
+  AnvilWorkspace,
+  DriveRevision,
   GitLogEntry,
   OnlinePresenceEntry,
   ProblemEntry,
@@ -67,7 +71,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [project, setProject] = useState<AnvilProject | null>(null);
+  const [workspace, setWorkspace] = useState<AnvilWorkspace | null>(null);
+  const [workspaceRole, setWorkspaceRole] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [driveSyncing, setDriveSyncing] = useState(false);
+  const [revisionsModal, setRevisionsModal] = useState<{
+    fileName: string;
+    linkedToDrive: boolean;
+    revisions: DriveRevision[];
+  } | null>(null);
   const [members, setMembers] = useState<AnvilProjectMember[]>([]);
   const [activeSession, setActiveSession] = useState<AnvilSession | null>(null);
   const [presence, setPresence] = useState<OnlinePresenceEntry[]>([]);
@@ -151,6 +163,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const refreshOverview = useCallback(async () => {
     const overview = await api.getProjectOverview(projectId);
     setProject(overview.project);
+    setWorkspace(overview.workspace ?? null);
+    setWorkspaceRole(overview.workspaceRole ?? null);
     setIsOwner(overview.isOwner);
     setMembers(overview.members);
     setActiveSession(overview.activeSession);
@@ -387,11 +401,21 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         e.preventDefault();
         setSyncState("syncing");
         void api
-          .forceSync(projectId)
-          .then(() => {
+          .forceSync(projectId, { nodeId: activeNodeId ?? undefined })
+          .then((res) => {
             setSyncState("synced");
             setPreviewReloadSeq((s) => s + 1);
-            showToast("Workspace synced to cloud SQL.");
+            if (res.conflicts && res.conflicts.length > 0) {
+              showToast(`Drive sync conflict on ${res.conflicts[0]!.name}. Use Drive Sync to reconcile.`, "error");
+            } else {
+              showToast(
+                res.driveSyncedCount
+                  ? "Saved & synced directly to Google Drive."
+                  : workspace?.googleDriveFolderId
+                  ? "Saved in workspace (explicit files sync to Google Drive)."
+                  : "Saved to workspace."
+              );
+            }
           })
           .catch((err) => {
             setSyncState("offline");
@@ -408,7 +432,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [projectId, showToast, activeBottomTab]);
+  }, [projectId, showToast, activeBottomTab, activeNodeId]);
 
   // Pane drag resizing
   useEffect(() => {
@@ -631,6 +655,60 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             {exportingZip ? "Zipping..." : "Export"}
           </button>
 
+          {workspace?.googleDriveFolderId && (
+            <button
+              type="button"
+              disabled={driveSyncing || workspaceRole === "viewer"}
+              onClick={() => {
+                setDriveSyncing(true);
+                void api
+                  .syncProjectDrive(projectId)
+                  .then(async (res) => {
+                    await refreshNodes();
+                    showToast(
+                      res.conflicts.length > 0
+                        ? `Drive sync finished with ${res.conflicts.length} conflict(s).`
+                        : `Drive synced: ${res.uploaded} pushed, ${res.imported} imported.`
+                    );
+                  })
+                  .catch((err) => {
+                    showToast(err instanceof Error ? err.message : "Google Drive sync failed.", "error");
+                  })
+                  .finally(() => setDriveSyncing(false));
+              }}
+              title="Synchronize Workspace with Google Drive"
+              className="ide-btn ide-btn-secondary h-7 px-2.5 text-[11.5px] cursor-pointer"
+            >
+              <Cloud className={`w-3 h-3 text-[#30d158] shrink-0 ${driveSyncing ? "animate-pulse" : ""}`} />
+              {driveSyncing ? "Syncing..." : "Drive Sync"}
+            </button>
+          )}
+
+          {activeNode?.googleDriveFileId && (
+            <button
+              type="button"
+              onClick={() => {
+                void api
+                  .getNodeRevisions(projectId, activeNode.id)
+                  .then((res) => {
+                    setRevisionsModal({
+                      fileName: activeNode.name,
+                      linkedToDrive: res.linkedToDrive,
+                      revisions: res.revisions,
+                    });
+                  })
+                  .catch((err) => {
+                    showToast(err instanceof Error ? err.message : "Could not load revisions.", "error");
+                  });
+              }}
+              title="View Google Drive File Revisions"
+              className="ide-btn ide-btn-secondary h-7 px-2.5 text-[11.5px] cursor-pointer"
+            >
+              <History className="w-3 h-3 text-[#6cb6ff] shrink-0" />
+              Revisions
+            </button>
+          )}
+
           <button
             type="button"
             onClick={toggleTerminalPanel}
@@ -772,8 +850,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                 <GitSidebar
                   project={project}
                   pushing={gitPushing}
+                  isReadOnly={workspaceRole === "viewer"}
                   onPushed={(branch, originUrl) => {
                     setProject((p) => (p ? { ...p, defaultBranch: branch, githubOriginUrl: originUrl } : p));
+                  }}
+                  onPulled={(branch, originUrl) => {
+                    setProject((p) => (p ? { ...p, defaultBranch: branch, githubOriginUrl: originUrl } : p));
+                    void refreshNodes();
                   }}
                   onOpenOutput={() => {
                     setBottomOpen(true);
@@ -1272,6 +1355,54 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         onClose={() => setQuickOpenVisible(false)}
         onSelect={openNode}
       />
+
+      {revisionsModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setRevisionsModal(null)}
+        >
+          <div
+            className="ide-window w-full max-w-md p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#2b2d34] pb-2">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
+                <History className="w-4 h-4 text-[#6cb6ff]" />
+                <span>Drive Revisions · {revisionsModal.fileName}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRevisionsModal(null)}
+                className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {revisionsModal.revisions.length === 0 ? (
+              <p className="text-[12px] text-[#8b8f99]">
+                No remote revisions recorded yet for this file.
+              </p>
+            ) : (
+              <div className="max-h-64 overflow-y-auto divide-y divide-[#25272d]">
+                {revisionsModal.revisions.map((rev) => (
+                  <div key={rev.id} className="py-2 text-[11.5px] flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-mono text-white">Revision #{rev.id}</div>
+                      <div className="text-[#8b8f99]">
+                        {rev.lastModifyingUser?.displayName || rev.lastModifyingUser?.emailAddress || "Anvil Backend"}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono text-[11px] text-[#71747e]">
+                      <div>{rev.modifiedTime ? new Date(rev.modifiedTime).toLocaleString() : "—"}</div>
+                      {rev.size && <div>{rev.size} bytes</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

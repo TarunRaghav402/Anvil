@@ -41,7 +41,7 @@ interface ManagedDoc {
   destroyed: boolean;
 }
 
-export type PreviewReloadCallback = (projectId: string, nodeId: string) => void;
+export type PreviewReloadCallback = (projectId: string, nodeId: string, savedText?: string) => void;
 
 export class YjsCollaborationServer {
   private wss: WebSocketServer;
@@ -347,7 +347,7 @@ export class YjsCollaborationServer {
     const saveTask = (async () => {
       try {
         await db.updateProjectNodeContent(managed.nodeId, text);
-        this.onDocSaved?.(managed.projectId, managed.nodeId);
+        this.onDocSaved?.(managed.projectId, managed.nodeId, text);
       } catch (err) {
         // Restore dirty flag if persistence failed so next flush retries
         managed.dirty = true;

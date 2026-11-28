@@ -1,9 +1,19 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { ANVIL_RING_PARTIALS, anvilSound, buildAnvilStrikeWavDataUri } from "../src/utils/anvilAudio";
+import {
+  ANVIL_RING_PARTIALS,
+  MINECRAFT_ANVIL_STRIKES,
+  anvilSound,
+  buildAnvilStrikeWavDataUri,
+} from "../src/utils/anvilAudio";
 import { DesktopOnlyGate } from "../src/components/DesktopOnlyGate";
-import { IntroSplash, shouldDismissIntro } from "../src/components/IntroSplash";
+import {
+  ANVIL_INTRO_TIMING,
+  IntroSplash,
+  readHammerAnimationElapsedMs,
+  shouldDismissIntro,
+} from "../src/components/IntroSplash";
 import { Lobby } from "../src/components/Lobby";
 import { QuickOpenModal } from "../src/components/QuickOpenModal";
 import { SubscriptionModal } from "../src/components/SubscriptionModal";
@@ -113,7 +123,7 @@ describe("Anvil intro strike audio synthesizer", () => {
       )
     );
     expect(lobbyHtml).toContain("Join Live Session");
-    expect(lobbyHtml).toContain("New Cloud Project");
+    expect(lobbyHtml).toContain("New Project on Drive");
 
     const subHtml = renderToStaticMarkup(
       React.createElement(SubscriptionModal, {
@@ -142,5 +152,26 @@ describe("Anvil intro strike audio synthesizer", () => {
       })
     );
     expect(quickOpenHtml).toContain("Quick Open file by name");
+  });
+
+  it("syncs Minecraft anvil strike timing constants and reads live CSS animation clock", () => {
+    expect(ANVIL_INTRO_TIMING.strike1Ms).toBe(Math.round(ANVIL_INTRO_TIMING.hammerDurationMs * 0.3));
+    expect(Math.floor(ANVIL_INTRO_TIMING.hammerDurationMs * 0.51)).toBe(ANVIL_INTRO_TIMING.strike2Ms);
+    expect(MINECRAFT_ANVIL_STRIKES.second.baseFreqHz).toBeGreaterThan(
+      MINECRAFT_ANVIL_STRIKES.first.baseFreqHz
+    );
+    expect(MINECRAFT_ANVIL_STRIKES.second.intensity).toBeGreaterThanOrEqual(
+      MINECRAFT_ANVIL_STRIKES.first.intensity
+    );
+
+    expect(() => anvilSound.preloadStrikes()).not.toThrow();
+
+    const mockEl = {
+      getAnimations: () => [
+        { animationName: "anvilHammerChoreography", currentTime: 765.4 },
+      ],
+    } as unknown as Element;
+    expect(readHammerAnimationElapsedMs(mockEl, 500)).toBeCloseTo(765.4);
+    expect(readHammerAnimationElapsedMs(null, 500)).toBe(500);
   });
 });

@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
+import { ADMIN_EMAILS, resolveUserPlanTier } from "../../../appConfig.js";
+import { env } from "../config/env.js";
 import { adminAuth } from "../config/firebase.js";
 import { db, type DbUser } from "../services/db.js";
 
@@ -90,6 +92,33 @@ export async function requireVerifiedUser(
   } catch (err) {
     next(err);
   }
+}
+
+export function isServerAdminUser(user: Pick<DbUser, "username" | "email" | "planTier">, authEmail?: string): boolean {
+  const tier = resolveUserPlanTier(
+    {
+      username: user.username,
+      email: user.email || authEmail,
+    },
+    user.planTier,
+    {
+      adminEmails: [...ADMIN_EMAILS, ...env.ADMIN_EMAILS],
+      trustAdminTier: false,
+    }
+  );
+  return tier === "admin";
+}
+
+export function requireAdminUser(req: Request, res: Response, next: NextFunction): void {
+  if (!req.dbUser) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  if (!isServerAdminUser(req.dbUser, req.auth?.email)) {
+    res.status(403).json({ error: "Forbidden: administrator privileges are required." });
+    return;
+  }
+  next();
 }
 
 export async function verifyVerifiedRegisteredUser(token: string): Promise<{

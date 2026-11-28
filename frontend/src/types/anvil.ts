@@ -13,14 +13,78 @@ export interface AnvilUser {
 export interface AnvilProject {
   id: string;
   ownerId: string;
+  workspaceId?: string | null;
   name: string;
   githubOriginUrl: string | null;
+  googleDriveFolderId: string | null;
   defaultBranch: string;
   entryFile: string;
   updatedAt: string;
   permanent?: boolean;
+  workspaceRole?: string | null;
   owner?: { id: string; username: string; email?: string };
   activeSession?: AnvilSession | null;
+}
+
+export interface AnvilWorkspace {
+  id: string;
+  ownerId: string;
+  name: string;
+  googleDriveFolderId: string | null;
+  driveAccountEmail: string | null;
+  updatedAt: string;
+  role?: string;
+  owner?: { id: string; username: string; email?: string };
+  projects?: AnvilProject[];
+}
+
+export interface AnvilWorkspaceMember {
+  workspaceId: string;
+  userId: string;
+  addedBy: string;
+  role: "owner" | "editor" | "viewer" | string;
+  createdAt: string;
+  user?: { id: string; username: string; email: string };
+}
+
+export interface GoogleDriveStatus {
+  enabled: boolean;
+  configured: boolean;
+  connected: boolean;
+  connectedEmail: string | null;
+  updatedAt: string | null;
+  redirectUri: string;
+  isAdmin?: boolean;
+}
+
+export interface DriveRevision {
+  id: string;
+  modifiedTime?: string;
+  keepForever?: boolean;
+  size?: string;
+  lastModifyingUser?: {
+    displayName?: string;
+    emailAddress?: string;
+  };
+}
+
+export interface GitStatusResult {
+  originUrl: string;
+  branch: string;
+  remoteExists: boolean;
+  remoteSha: string | null;
+  dirty: boolean;
+  changes: Array<{ status: string; path: string }>;
+  summary: string;
+}
+
+export interface GitPullResult {
+  commitSha: string;
+  branch: string;
+  originUrl: string;
+  createdFiles: number;
+  updatedFiles: number;
+  message: string;
 }
 
 export interface AnvilSession {
@@ -60,6 +124,9 @@ export interface AnvilProjectNode {
   nodeType: "folder" | "text_file" | "binary_asset";
   storagePath: string | null;
   mimeType: string;
+  googleDriveFileId?: string | null;
+  driveModifiedTime?: string | null;
+  syncStatus?: string;
   updatedAt: string;
 }
 

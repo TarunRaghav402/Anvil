@@ -97,40 +97,51 @@ pre,
   0% {
     opacity: 0;
     transform: rotate(20deg) translateY(-6px);
+    animation-timing-function: ease-out;
   }
   16% {
     opacity: 1;
     transform: rotate(36deg) translateY(0);
+    animation-timing-function: ease-out;
   }
   25% {
     opacity: 1;
-    transform: rotate(42deg) translateY(0);
+    transform: rotate(44deg) translateY(0);
+    /* Sharp accelerating downswing onto the anvil face at 30% (765ms) */
+    animation-timing-function: cubic-bezier(0.65, 0.02, 0.96, 0.35);
   }
-  /* Strike 1 at ~30% (~0.765s of 2.55s) */
+  /* Strike 1 at 30% (765ms of 2550ms) */
   30% {
     opacity: 1;
     transform: rotate(0deg) translateY(0);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.32, 1);
   }
   37% {
     opacity: 1;
     transform: rotate(28deg) translateY(0);
+    animation-timing-function: ease-out;
   }
   45% {
     opacity: 1;
-    transform: rotate(36deg) translateY(0);
+    transform: rotate(38deg) translateY(0);
+    /* Sharp accelerating downswing onto the anvil face at 51% (1300ms) */
+    animation-timing-function: cubic-bezier(0.65, 0.02, 0.96, 0.35);
   }
-  /* Strike 2 at ~51% (~1.30s of 2.55s) */
+  /* Strike 2 at 51% (~1300ms of 2550ms) */
   51% {
     opacity: 1;
     transform: rotate(0deg) translateY(0);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.32, 1);
   }
   62% {
     opacity: 1;
     transform: rotate(15deg) translateY(0);
+    animation-timing-function: ease-in-out;
   }
   84% {
     opacity: 0.65;
     transform: rotate(22deg) translateY(-4px);
+    animation-timing-function: ease-in;
   }
   100% {
     opacity: 0;
@@ -139,19 +150,19 @@ pre,
 }
 
 @keyframes anvilBodyRecoil {
-  0%, 29% {
+  0%, 29.8% {
     transform: translateY(0) scaleY(1);
   }
-  30.5% {
-    transform: translateY(3px) scaleX(1.018) scaleY(0.975);
+  31% {
+    transform: translateY(3.5px) scaleX(1.02) scaleY(0.972);
   }
-  36%, 50.5% {
+  36.5%, 50.8% {
     transform: translateY(0) scaleY(1);
   }
-  52% {
-    transform: translateY(4px) scaleX(1.024) scaleY(0.968);
+  52.2% {
+    transform: translateY(4.5px) scaleX(1.026) scaleY(0.965);
   }
-  60%, 100% {
+  61%, 100% {
     transform: translateY(0) scaleY(1);
   }
 }
@@ -231,7 +242,7 @@ pre,
 .anvil-hammer-arm {
   transform-box: view-box;
   transform-origin: 294px 101px;
-  animation: anvilHammerChoreography 2550ms cubic-bezier(0.32, 0.05, 0.2, 1) forwards;
+  animation: anvilHammerChoreography 2550ms linear forwards;
 }
 
 .anvil-body-recoil {

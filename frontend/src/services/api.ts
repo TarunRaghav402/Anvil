@@ -8,6 +8,12 @@ import type {
   AnvilSession,
   AnvilSessionMember,
   AnvilUser,
+  AnvilWorkspace,
+  AnvilWorkspaceMember,
+  DriveRevision,
+  GitPullResult,
+  GitStatusResult,
+  GoogleDriveStatus,
   OnlinePresenceEntry,
 } from "../types/anvil";
 
@@ -221,12 +227,89 @@ export const api = {
     return request("/api/auth/me", {}, true, timeoutMs);
   },
 
+  getGoogleDriveStatus(): Promise<GoogleDriveStatus> {
+    return request("/api/google-drive/status");
+  },
+
+  getGoogleDriveConnectUrl(): Promise<{ authorizeUrl: string }> {
+    return request("/api/google-drive/oauth/connect-url", { method: "POST" });
+  },
+
+  disconnectGoogleDrive(): Promise<{ disconnected: boolean }> {
+    return request("/api/google-drive/oauth/disconnect", { method: "POST" });
+  },
+
+  listWorkspaces(): Promise<{ workspaces: AnvilWorkspace[] }> {
+    return request("/api/workspaces");
+  },
+
+  createWorkspace(name: string): Promise<{ workspace: AnvilWorkspace; projects: AnvilProject[] }> {
+    return request("/api/workspaces", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  getWorkspaceOverview(workspaceId: string): Promise<{
+    workspace: AnvilWorkspace;
+    isOwner: boolean;
+    role: string;
+    members: AnvilWorkspaceMember[];
+    projects: AnvilProject[];
+  }> {
+    return request(`/api/workspaces/${workspaceId}`);
+  },
+
+  renameWorkspace(workspaceId: string, name: string): Promise<{ workspace: AnvilWorkspace }> {
+    return request(`/api/workspaces/${workspaceId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  deleteWorkspace(workspaceId: string): Promise<{ deleted: boolean; driveContentsPreserved: boolean }> {
+    return request(`/api/workspaces/${workspaceId}`, { method: "DELETE" });
+  },
+
+  addWorkspaceMember(
+    workspaceId: string,
+    identifier: string,
+    role: "editor" | "viewer" = "editor"
+  ): Promise<{ members: AnvilWorkspaceMember[] }> {
+    return request(`/api/workspaces/${workspaceId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ identifier, role }),
+    });
+  },
+
+  removeWorkspaceMember(workspaceId: string, userId: string): Promise<{ removed: boolean }> {
+    return request(`/api/workspaces/${workspaceId}/members/${userId}`, {
+      method: "DELETE",
+    });
+  },
+
+  createProjectInWorkspace(
+    workspaceId: string,
+    input: {
+      name: string;
+      defaultBranch?: string;
+      entryFile?: string;
+      template?: ProjectTemplate;
+    }
+  ): Promise<{ project: AnvilProject }> {
+    return request(`/api/workspaces/${workspaceId}/projects`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
   listProjects(): Promise<{ projects: AnvilProject[] }> {
     return request("/api/projects");
   },
 
   createProject(input: {
     name: string;
+    workspaceId: string;
     defaultBranch?: string;
     entryFile?: string;
     template?: ProjectTemplate;
@@ -240,6 +323,8 @@ export const api = {
   getProjectOverview(projectId: string): Promise<{
     project: AnvilProject;
     isOwner: boolean;
+    workspace?: AnvilWorkspace | null;
+    workspaceRole?: string | null;
     members: AnvilProjectMember[];
     activeSession: AnvilSession | null;
     sessionMembers: AnvilSessionMember[];
@@ -345,8 +430,34 @@ export const api = {
     return URL.createObjectURL(blob);
   },
 
-  forceSync(projectId: string): Promise<{ synced: boolean; timestamp: number }> {
-    return request(`/api/projects/${projectId}/sync`, { method: "POST" });
+  forceSync(
+    projectId: string,
+    input?: { nodeId?: string; forceOverwrite?: boolean }
+  ): Promise<{
+    synced: boolean;
+    driveSyncedCount?: number;
+    conflicts?: Array<{ nodeId: string; name: string; error: string }>;
+    timestamp: number;
+  }> {
+    return request(`/api/projects/${projectId}/sync`, {
+      method: "POST",
+      body: input ? JSON.stringify(input) : undefined,
+    });
+  },
+
+  syncProjectDrive(projectId: string): Promise<{
+    uploaded: number;
+    imported: number;
+    conflicts: Array<{ nodeId: string; path: string; reason: string }>;
+  }> {
+    return request(`/api/projects/${projectId}/drive/sync`, { method: "POST" }, true, 120_000);
+  },
+
+  getNodeRevisions(
+    projectId: string,
+    nodeId: string
+  ): Promise<{ linkedToDrive: boolean; googleDriveFileId?: string; revisions: DriveRevision[] }> {
+    return request(`/api/projects/${projectId}/nodes/${nodeId}/revisions`);
   },
 
   issuePreviewToken(projectId: string): Promise<{ token: string }> {
@@ -439,6 +550,36 @@ export const api = {
     return request(`/api/projects/${projectId}/comments/${commentId}`, {
       method: "DELETE",
     });
+  },
+
+  getGitStatus(
+    projectId: string,
+    input?: { originUrl?: string; branch?: string; pat?: string }
+  ): Promise<GitStatusResult> {
+    return request(
+      `/api/projects/${projectId}/git/status`,
+      {
+        method: "POST",
+        body: JSON.stringify(input ?? {}),
+      },
+      true,
+      60_000
+    );
+  },
+
+  pullFromGit(
+    projectId: string,
+    input?: { originUrl?: string; branch?: string; pat?: string }
+  ): Promise<GitPullResult> {
+    return request(
+      `/api/projects/${projectId}/git/pull`,
+      {
+        method: "POST",
+        body: JSON.stringify(input ?? {}),
+      },
+      true,
+      120_000
+    );
   },
 
   commitAndPush(
