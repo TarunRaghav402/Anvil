@@ -25,9 +25,27 @@ import { YjsCollaborationServer } from "./services/yjsServer.js";
 const app = express();
 const httpServer = http.createServer(app);
 
+const allowedOrigins = [
+  env.FRONTEND_ORIGIN,
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "anvil://app",
+];
+
+function isOriginAllowed(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void): void {
+  // Allow requests with no origin (e.g. Electron desktop app, native tools, curl)
+  if (!origin) {
+    return callback(null, true);
+  }
+  if (allowedOrigins.includes(origin) || origin.startsWith("anvil://")) {
+    return callback(null, true);
+  }
+  return callback(null, false);
+}
+
 const io = new SocketIOServer(httpServer, {
   cors: {
-    origin: [env.FRONTEND_ORIGIN, "http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: isOriginAllowed,
     credentials: true,
   },
 });
@@ -73,7 +91,7 @@ app.use(
 
 app.use(
   cors({
-    origin: [env.FRONTEND_ORIGIN, "http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: isOriginAllowed,
     credentials: true,
   })
 );

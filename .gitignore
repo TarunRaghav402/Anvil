@@ -31,7 +31,9 @@ node_modules/
 .pnp
 .pnp.js
 dist/
+**/dist/
 build/
+release/
 .vite/
 coverage/
 *.tsbuildinfo

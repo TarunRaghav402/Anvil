@@ -3,15 +3,36 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR_USERNAME/anvil/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YOUR_USERNAME/anvil/ci.yml?branch=main&label=CI&style=flat-square&color=007acc" alt="CI Status" /></a>
+  <a href="https://github.com/TarunRaghav402/Anvil/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TarunRaghav402/Anvil/ci.yml?branch=main&label=CI&style=flat-square&color=007acc" alt="CI Status" /></a>
+  <a href="https://github.com/TarunRaghav402/Anvil/releases"><img src="https://img.shields.io/github/v/release/TarunRaghav402/Anvil?style=flat-square&color=10b981&label=Desktop%20Release" alt="Latest Desktop Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4ec9b0?style=flat-square" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Node.js-22%20LTS%20(%3E%3D20)-339933?style=flat-square" alt="Node.js LTS" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20SQL%20Connect%20%7C%20Storage-ffca28?style=flat-square" alt="Firebase" />
-  <img src="https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-569cd6?style=flat-square" alt="Platforms: Windows, macOS, Linux" />
+  <img src="https://img.shields.io/badge/Electron-33%20LTS-47848f?style=flat-square" alt="Electron" />
+  <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-569cd6?style=flat-square" alt="Platforms: Windows, macOS, Linux" />
 </p>
 
-**Anvil** is a browser-based, real-time collaborative IDE and cloud project workspace styled after Visual Studio Code (Dark+). Coders, designers, animators, and testers work together simultaneously inside one shared cloud project—editing code with live multi-cursors, previewing sprites and audio, testing builds in a sandboxed Live Server pane, pinning feedback comments, and pushing snapshots straight to GitHub without local repositories or file locks.
+**Anvil** is a real-time collaborative IDE, cloud project workspace, and cross-platform desktop application styled after Visual Studio Code. Coders, designers, animators, and testers work together simultaneously inside one shared project—editing code with live multi-cursors, previewing sprites and audio, running local and cloud terminal commands, pinning feedback comments, and synchronizing local working copies with authoritative cloud backends.
+
+---
+
+## Download Anvil Desktop
+
+Pre-built binaries and official installers for **macOS**, **Windows**, and **Linux** are available directly from GitHub Releases:
+
+👉 **[Download Anvil Installers (GitHub Releases)](https://github.com/TarunRaghav402/Anvil/releases)**
+
+| Operating System | Package Type | Architecture | Download Link |
+|------------------|--------------|--------------|---------------|
+| **macOS** | DMG Installer | Apple Silicon (`arm64`) | [Download DMG](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+| **macOS** | DMG Installer | Intel (`x64`) | [Download DMG](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+| **macOS** | Portable ZIP | Universal | [Download ZIP](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+| **Windows** | NSIS Setup (.exe) | 64-bit (`x64`) | [Download EXE](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+| **Linux** | AppImage (Universal) | 64-bit (`x64`) | [Download AppImage](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+| **Linux** | DEB (Ubuntu/Debian) | 64-bit (`x64`) | [Download DEB](https://github.com/TarunRaghav402/Anvil/releases/latest) |
+
+For complete step-by-step setup and Gatekeeper/SmartScreen details, see **[docs/QUICK_START.md](docs/QUICK_START.md)**.  
+For building and signing releases from source, see **[docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md)**.
 
 ---
 
@@ -30,6 +51,9 @@ Traditional game and web collaboration forces designers, animators, and testers 
 
 ## Features
 
+- **[Cross-Platform Desktop Application]** Downloadable Electron app for macOS (Apple Silicon & Intel), Windows (x64), and Linux (AppImage & DEB) with native menus, secure IPC, and seamless auto-updates via GitHub Releases.
+- **[Local Anvil Agent]** Run commands on your own machine using your native shell (zsh/bash on macOS & Linux, PowerShell/cmd on Windows), manage local git repositories, and synchronize local working copies with the authoritative cloud project without leaking credentials.
+- **[Dual Terminal Modes]** Switch effortlessly between the remote cloud sandbox terminal and your local desktop terminal directly within the integrated terminal pane.
 - **[Cloud Project Folder]** All text files and metadata persist in Firebase SQL Connect (PostgreSQL), and binary assets (`PNG`, `SVG`, `JPG`, `GIF`, `WEBP`, `ICO`, `WAV`, `MP3`, `OGG`, `WOFF`, `WOFF2`, `TTF`, `OTF`) store in Firebase Storage with drag-and-drop uploads and built-in Sprite/Audio/Font previewers.
 - **[Real-Time Multi-Cursor Editing]** Monaco Editor paired with Yjs (`y-monaco` + `y-websocket`) displays live colored cursors and selections tagged with `"username · Role"`.
 - **[Live Server Preview]** Sandboxed `<iframe>` previewer auto-reloads whenever code or assets change and supports switching entry HTML files or opening in a new tab.
@@ -277,6 +301,12 @@ anvil/
 │   ├── src/utils/filenames.ts   # Cross-OS Windows/macOS/Linux filename & path traversal rules
 │   ├── scripts/e2eEmulators.ts  # Full end-to-end integration test against Firebase Emulators
 │   └── tests/                   # Backend unit tests (node:test)
+├── desktop/                     # Electron cross-platform application & Local Anvil Agent
+│   ├── src/main/                # Electron main process (window, menu, protocol, auto-updater)
+│   ├── src/preload/             # Secure contextBridge IPC bridge
+│   ├── src/agent/               # Local Agent (sandbox root, local shell terminal, local git, sync engine)
+│   ├── assets/                  # Application icons (.icns, .ico, .png, .svg)
+│   └── tests/                   # Desktop unit & security tests (node:test)
 └── frontend/                    # React + TypeScript + Vite + Monaco + Yjs workbench UI
     ├── src/config/firebase.ts   # Firebase Web SDK initialization with fail-fast env checks
     ├── src/components/          # AuthGate, Lobby, Workspace, Explorer, Editor, Preview, Comments, Git

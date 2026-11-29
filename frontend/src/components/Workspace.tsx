@@ -8,6 +8,7 @@ import {
   Cloud,
   Copy,
   Files,
+  Folder,
   GitBranch,
   History,
   MessageSquare,
@@ -129,13 +130,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const [toast, setToast] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
-
-  const socketRef = useRef<Socket | null>(null);
-  const roleRef = useRef<ProjectRole>(role);
-  roleRef.current = role;
-  const isOwnerRef = useRef<boolean>(isOwner);
-  isOwnerRef.current = isOwner;
-  const activeNodeRef = useRef<AnvilProjectNode | null>(null);
+  const [localSyncing, setLocalSyncing] = useState(false);
+  const [updateBanner, setUpdateBanner] = useState<{
+    status: string;
+    version?: string;
+  } | null>(null);
 
   const showToast = useCallback((text: string, kind: "info" | "error" = "info") => {
     setToast({ text, kind });
@@ -143,6 +142,45 @@ export const Workspace: React.FC<WorkspaceProps> = ({
       setToast((curr) => (curr?.text === text ? null : curr));
     }, 3500);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.anvilDesktop?.updates) return;
+    const unsub = window.anvilDesktop.updates.onStatusChange(
+      (status: string, info?: { version: string }) => {
+        if (status === "available" || status === "downloaded") {
+          setUpdateBanner({ status, version: info?.version });
+        }
+      }
+    );
+    return () => unsub?.();
+  }, []);
+
+  const handleLocalSync = useCallback(async () => {
+    if (typeof window === "undefined" || !window.anvilDesktop?.localAgent) return;
+    setLocalSyncing(true);
+    try {
+      await window.anvilDesktop.localAgent.initProject({
+        projectId,
+        projectName: project?.name || "project",
+      });
+      const res = await window.anvilDesktop.localAgent.syncPull(projectId, nodes as any);
+      showToast(
+        `Local sync complete (${res.createdFiles} added, ${res.updatedFiles} updated)`,
+        "info"
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Local sync failed", "error");
+    } finally {
+      setLocalSyncing(false);
+    }
+  }, [projectId, project?.name, nodes, showToast]);
+
+  const socketRef = useRef<Socket | null>(null);
+  const roleRef = useRef<ProjectRole>(role);
+  roleRef.current = role;
+  const isOwnerRef = useRef<boolean>(isOwner);
+  isOwnerRef.current = isOwner;
+  const activeNodeRef = useRef<AnvilProjectNode | null>(null);
 
   const appendLog = useCallback((stream: GitLogEntry["stream"], line: string) => {
     setGitLogs((prev) => [
@@ -769,6 +807,51 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             >
               <History className="w-3 h-3 text-[#6cb6ff] shrink-0" />
               Revisions
+            </button>
+          )}
+
+          {typeof window !== "undefined" && window.anvilDesktop?.localAgent && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleLocalSync}
+                disabled={localSyncing}
+                title="Sync cloud project into local ~/AnvilProjects working copy"
+                className="ide-btn ide-btn-secondary h-7 px-2 text-[11px] text-[#30d158] hover:text-[#52e87a] cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 shrink-0 ${localSyncing ? "animate-spin" : ""}`} />
+                <span className="hidden md:inline">Sync Local</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.anvilDesktop?.localAgent?.openInFolder(projectId);
+                }}
+                title="Open working copy in OS file manager"
+                className="ide-btn ide-btn-secondary h-7 px-2 text-[11px] cursor-pointer"
+              >
+                <Folder className="w-3 h-3 shrink-0 text-[#8b8f99]" />
+              </button>
+            </div>
+          )}
+
+          {updateBanner && (
+            <button
+              type="button"
+              onClick={() => {
+                if (updateBanner.status === "downloaded") {
+                  window.anvilDesktop?.updates?.quitAndInstall();
+                } else {
+                  window.anvilDesktop?.updates?.downloadUpdate();
+                  showToast("Downloading update in background...", "info");
+                }
+              }}
+              title="Click to install application update"
+              className="ide-btn ide-btn-success h-7 px-2.5 text-[11px] cursor-pointer animate-pulse"
+            >
+              {updateBanner.status === "downloaded"
+                ? "Update Ready: Restart"
+                : `Update ${updateBanner.version || ""} Ready`}
             </button>
           )}
 

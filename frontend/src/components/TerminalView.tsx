@@ -22,6 +22,7 @@ import {
 interface TerminalTabState {
   id: string;
   label: string;
+  kind?: "cloud" | "local";
   cwd: string;
   ready: boolean;
   running: boolean;
@@ -56,14 +57,26 @@ function makeWelcomeBanner(projectName: string): string[] {
   ];
 }
 
-function createTerminalTab(index: number, projectName: string): TerminalTabState {
+function createTerminalTab(
+  index: number,
+  projectName: string,
+  kind: "cloud" | "local" = "cloud"
+): TerminalTabState {
+  const isLocal = kind === "local";
   return {
     id: `term-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    label: `sh #${index}`,
+    label: isLocal ? `local #${index}` : `sh #${index}`,
+    kind,
     cwd: "",
-    ready: false,
+    ready: isLocal,
     running: false,
-    lines: makeWelcomeBanner(projectName),
+    lines: isLocal
+      ? [
+          `\x1b[32mAnvil Desktop Local Agent Terminal\x1b[0m \x1b[90m— Local Shell (${projectName})\x1b[0m`,
+          `\x1b[90mDirect access to user OS shell, local compilers, and local git.\x1b[0m`,
+          "",
+        ]
+      : makeWelcomeBanner(projectName),
     history: [],
     historyCursor: -1,
     draft: "",
@@ -157,13 +170,54 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
     setActiveTabId(fresh.id);
   }, [projectId]);
 
-  // Ensure every tab opens on the active authenticated socket
+  // Ensure every cloud tab opens on the active authenticated socket
   useEffect(() => {
     if (!socket || !socketConnected) return;
     for (const tab of tabs) {
-      openTermOnSocket(socket, tab.id);
+      if (tab.kind !== "local") {
+        openTermOnSocket(socket, tab.id);
+      }
     }
   }, [socket, socketConnected, tabs, openTermOnSocket]);
+
+  // Listen for local desktop agent terminal events
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.anvilDesktop?.localAgent) return;
+    const unsubData = window.anvilDesktop.localAgent.onTerminalData(
+      (evt: { termId: string; data: string }) => {
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === evt.termId
+              ? {
+                  ...t,
+                  running: false,
+                  lines: appendTerminalChunk(t.lines, evt.data),
+                }
+              : t
+          )
+        );
+      }
+    );
+    const unsubExit = window.anvilDesktop.localAgent.onTerminalExit(
+      (evt: { termId: string }) => {
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === evt.termId
+              ? {
+                  ...t,
+                  running: false,
+                  lines: appendTerminalChunk(t.lines, "\r\n\x1b[90m[Local shell exited]\x1b[0m\r\n"),
+                }
+              : t
+          )
+        );
+      }
+    );
+    return () => {
+      unsubData?.();
+      unsubExit?.();
+    };
+  }, []);
 
   // Listen to backend terminal streaming events
   useEffect(() => {
@@ -237,28 +291,42 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
     }
   }, [focusSignal]);
 
-  const handleAddTerminal = useCallback(() => {
-    setTabs((prev) => {
-      if (prev.length >= MAX_TABS) return prev;
-      tabCounterRef.current += 1;
-      const next = createTerminalTab(tabCounterRef.current, projectName);
-      setActiveTabId(next.id);
-      return [...prev, next];
-    });
-    setTimeout(() => inputRef.current?.focus(), 20);
-  }, [projectName]);
+  const handleAddTerminal = useCallback(
+    (kind: "cloud" | "local" = "cloud") => {
+      setTabs((prev) => {
+        if (prev.length >= MAX_TABS) return prev;
+        tabCounterRef.current += 1;
+        const next = createTerminalTab(tabCounterRef.current, projectName, kind);
+        if (kind === "local" && window.anvilDesktop?.localAgent) {
+          window.anvilDesktop.localAgent.startTerminal({
+            termId: next.id,
+            projectId,
+          });
+        }
+        setActiveTabId(next.id);
+        return [...prev, next];
+      });
+      setTimeout(() => inputRef.current?.focus(), 20);
+    },
+    [projectName, projectId]
+  );
 
   useEffect(() => {
     if (newTerminalSignal !== lastNewSigRef.current) {
       lastNewSigRef.current = newTerminalSignal;
-      handleAddTerminal();
+      handleAddTerminal("cloud");
     }
   }, [newTerminalSignal, handleAddTerminal]);
 
   const handleKillTerminal = useCallback(
     (termId: string) => {
-      socket?.emit("terminal:close", { termId });
-      openedSocketsRef.current.delete(termId);
+      const target = tabs.find((t) => t.id === termId);
+      if (target?.kind === "local") {
+        window.anvilDesktop?.localAgent?.killTerminal(termId);
+      } else {
+        socket?.emit("terminal:close", { termId });
+        openedSocketsRef.current.delete(termId);
+      }
 
       setTabs((prev) => {
         if (prev.length <= 1) {
@@ -274,11 +342,35 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
         return filtered;
       });
     },
-    [socket, projectName, resolvedActiveId]
+    [socket, projectName, resolvedActiveId, tabs]
   );
 
   const executeCommandInTab = useCallback(
     (termId: string, rawCommand: string) => {
+      const target = tabs.find((t) => t.id === termId);
+      if (target?.kind === "local") {
+        const cmdTrimmed = rawCommand.trim();
+        setTabs((prev) =>
+          prev.map((t) => {
+            if (t.id !== termId) return t;
+            const nextHistory =
+              cmdTrimmed && t.history[0] !== rawCommand ? [rawCommand, ...t.history].slice(0, 100) : t.history;
+            return {
+              ...t,
+              running: cmdTrimmed.length > 0,
+              draft: "",
+              history: nextHistory,
+              historyCursor: -1,
+              lines: appendTerminalChunk(t.lines, `\x1b[35mlocal@desktop\x1b[0m:$ ${rawCommand}\n`),
+            };
+          })
+        );
+        if (cmdTrimmed.length > 0 && window.anvilDesktop?.localAgent) {
+          window.anvilDesktop.localAgent.sendTerminalInput(termId, rawCommand + "\n");
+        }
+        return;
+      }
+
       if (!socket || !socketConnected) {
         setTabs((prev) =>
           prev.map((t) =>
@@ -536,7 +628,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
 
             <button
               type="button"
-              onClick={handleAddTerminal}
+              onClick={() => handleAddTerminal("cloud")}
               disabled={tabs.length >= MAX_TABS}
               title="New Terminal (Ctrl+Shift+`)"
               className="ide-btn ide-btn-ghost disabled:opacity-35 h-6 w-6 p-0 cursor-pointer sm:hidden"
@@ -644,20 +736,33 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
 
       {/* VS Code-style Right Terminal Instances Sidebar */}
       <aside className="w-44 shrink-0 border-l border-[#2b2d34] bg-[#18191d] hidden sm:flex flex-col">
-        <div className="h-8 px-2.5 border-b border-[#2b2d34] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b8f99] shrink-0">
-          <span className="flex items-center gap-1.5">
-            <SquareTerminal className="w-3.5 h-3.5 text-[#0a84ff]" />
-            Shells ({tabs.length}/{MAX_TABS})
+        <div className="h-8 px-2 border-b border-[#2b2d34] flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b8f99] shrink-0">
+          <span className="flex items-center gap-1 min-w-0">
+            <SquareTerminal className="w-3 h-3 text-[#0a84ff] shrink-0" />
+            <span className="truncate">Shells ({tabs.length}/{MAX_TABS})</span>
           </span>
-          <button
-            type="button"
-            onClick={handleAddTerminal}
-            disabled={tabs.length >= MAX_TABS}
-            title="New Terminal (Ctrl+Shift+`)"
-            className="ide-btn ide-btn-ghost disabled:opacity-35 h-6 w-6 p-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {typeof window !== "undefined" && window.anvilDesktop?.localAgent && (
+              <button
+                type="button"
+                onClick={() => handleAddTerminal("local")}
+                disabled={tabs.length >= MAX_TABS}
+                title="New Local Shell (Desktop Agent)"
+                className="ide-btn ide-btn-ghost text-[9px] px-1.5 h-5 text-[#30d158] hover:bg-[#30d158]/10 cursor-pointer"
+              >
+                + Local
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleAddTerminal("cloud")}
+              disabled={tabs.length >= MAX_TABS}
+              title="New Cloud Terminal (Remote PTY)"
+              className="ide-btn ide-btn-ghost disabled:opacity-35 h-5 w-5 p-0 cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto py-1 space-y-0.5">
@@ -683,6 +788,15 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
                     }`}
                   />
                   <span className="truncate">{tab.label}</span>
+                  {tab.kind === "local" ? (
+                    <span className="text-[8px] uppercase tracking-wider px-1 py-0.2 rounded bg-[#30d158]/15 text-[#30d158] border border-[#30d158]/30 shrink-0">
+                      local
+                    </span>
+                  ) : (
+                    <span className="text-[8px] uppercase tracking-wider px-1 py-0.2 rounded bg-[#0a84ff]/15 text-[#6cb6ff] border border-[#0a84ff]/30 shrink-0">
+                      cloud
+                    </span>
+                  )}
                   {tab.cwd && (
                     <span className="text-[9px] text-[#6d707a] truncate">/{tab.cwd}</span>
                   )}

@@ -17,18 +17,42 @@ import type {
   OnlinePresenceEntry,
 } from "../types/anvil";
 
-export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+declare global {
+  interface Window {
+    anvilDesktop?: {
+      isDesktop?: boolean;
+      platform?: string;
+      getApiUrl?: () => string;
+      getWsUrl?: () => string;
+      localAgent?: any;
+      updates?: any;
+      window?: any;
+    };
+  }
+}
+
+export const API_BASE = (
+  (typeof window !== "undefined" && window.anvilDesktop?.getApiUrl?.()) ||
+  import.meta.env.VITE_API_URL ||
+  ""
+).replace(/\/+$/, "");
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
 }
 
 export function getWsBaseUrl(): string {
+  if (typeof window !== "undefined" && window.anvilDesktop?.getWsUrl?.()) {
+    return `${window.anvilDesktop.getWsUrl().replace(/\/+$/, "")}/yjs`;
+  }
   if (import.meta.env.VITE_WS_URL) {
     return `${String(import.meta.env.VITE_WS_URL).replace(/\/+$/, "")}/yjs`;
   }
-  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.host}/yjs`;
+  if (typeof window !== "undefined" && window.location.protocol.startsWith("http")) {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${window.location.host}/yjs`;
+  }
+  return "ws://127.0.0.1:4001/yjs";
 }
 
 export async function getIdToken(forceRefresh = false, timeoutMs = 10_000): Promise<string> {

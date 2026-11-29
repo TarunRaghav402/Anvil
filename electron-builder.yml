@@ -1,0 +1,74 @@
+appId: com.anvil.ide
+productName: Anvil
+copyright: Copyright © 2026 Anvil Team
+electronVersion: 33.4.11
+
+directories:
+  output: release
+  buildResources: desktop/assets
+
+files:
+  - package.json
+  - desktop/package.json
+  - desktop/dist/**/*
+  - frontend/dist/**/*
+  - node_modules/electron-updater/**/*
+
+publish:
+  provider: github
+  owner: TarunRaghav402
+  repo: Anvil
+  releaseType: release
+
+mac:
+  category: public.app-category.developer-tools
+  icon: desktop/assets/icon.icns
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: desktop/entitlements.mac.plist
+  entitlementsInherit: desktop/entitlements.mac.plist
+
+dmg:
+  title: "${productName} ${version}"
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+
+win:
+  icon: desktop/assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Anvil
+  uninstallDisplayName: "${productName}"
+
+linux:
+  icon: desktop/assets/icon.png
+  category: Development
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64

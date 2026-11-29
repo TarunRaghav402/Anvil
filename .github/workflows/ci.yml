@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, design-2]
   pull_request:
-    branches: [main]
+    branches: [main, design-2]
 
 permissions:
   contents: read
@@ -59,14 +59,23 @@ jobs:
       - name: Typecheck frontend
         run: npm --workspace=frontend run typecheck
 
+      - name: Typecheck desktop
+        run: npm --workspace=desktop run typecheck
+
       - name: Test backend
         run: npm --workspace=backend run test
 
       - name: Test frontend
         run: npm --workspace=frontend run test
 
+      - name: Test desktop
+        run: npm --workspace=desktop run test
+
       - name: Build backend
         run: npm --workspace=backend run build
 
       - name: Build frontend
         run: npm --workspace=frontend run build
+
+      - name: Build desktop
+        run: npm --workspace=desktop run build
