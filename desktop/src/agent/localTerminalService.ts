@@ -48,9 +48,16 @@ export class LocalTerminalService {
       return { binary: shell, args: ["-l"] };
     }
 
-    // Linux
+    // Linux:
+    // If a controlling TTY is available, use interactive login shell (-i -l).
+    // In headless or non-interactive environments (CI pipes, tests), avoid standalone -i
+    // because bash ignores SIGTERM and hangs waiting for job control without a TTY.
     const shell = process.env.SHELL || "/bin/bash";
-    return { binary: shell, args: ["-i"] };
+    const hasTty = Boolean(process.stdout?.isTTY || process.stdin?.isTTY);
+    return {
+      binary: shell,
+      args: hasTty ? ["-i", "-l"] : ["-l"],
+    };
   }
 
   public async startTerminal(
@@ -167,10 +174,28 @@ export class LocalTerminalService {
     if (!term) return false;
 
     try {
+      if (term.process.stdin && !term.process.stdin.destroyed) {
+        try {
+          term.process.stdin.write("exit\n");
+          term.process.stdin.end();
+        } catch {
+          // Ignore
+        }
+      }
       term.process.kill("SIGTERM");
+      // Force kill immediately if process remains alive
+      setTimeout(() => {
+        try {
+          if (!term.process.killed) {
+            term.process.kill("SIGKILL");
+          }
+        } catch {
+          // Ignore
+        }
+      }, 50).unref();
     } catch {
       try {
-        term.process.kill();
+        term.process.kill("SIGKILL");
       } catch {
         // Ignored
       }

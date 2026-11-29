@@ -31,6 +31,7 @@ test("LocalTerminalService resolves cross-platform shells correctly", () => {
     Object.defineProperty(process, "platform", { value: "linux" });
     const linuxShell = service.resolveDefaultShell();
     assert.match(linuxShell.binary, /\/(bash|sh)/);
+    assert.ok(linuxShell.args.includes("-l"));
   } finally {
     Object.defineProperty(process, "platform", { value: originalPlatform });
     if (originalShell !== undefined) {
@@ -78,6 +79,14 @@ test("LocalTerminalService spawns, captures output, and terminates safely", asyn
     assert.equal(killed, true);
     assert.equal(manager.getStatus().activeTerminals, 0);
   } finally {
+    // Ensure all processes cleaned up
+    try {
+      const activeManager = new LocalAgentManager(tmpRoot);
+      const cleanupService = new LocalTerminalService(activeManager);
+      cleanupService.killAll();
+    } catch {
+      // Ignored
+    }
     await fs.rm(tmpRoot, { recursive: true, force: true }).catch(() => undefined);
   }
 });
