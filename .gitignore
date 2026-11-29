@@ -1,19 +1,38 @@
-# Secrets & Credentials (never commit)
+# ==============================================================================
+# Secrets, Certificates & Credentials (never commit)
+# ==============================================================================
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-*.p12
-serviceAccountKey*.json
-*service-account*.json
-*-adminsdk-*.json
+.firebaserc
+!.firebaserc.example
 .runtimeconfig.json
 secrets/
 credentials*.json
-.firebaserc
+service-account.json
+serviceAccountKey*.json
+*service-account*.json
+*-adminsdk-*.json
 
-# Firebase Emulators & local database state
+# Signing certificates, private keys, and detached signatures
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.p8
+*.mobileprovision
+*.keystore
+*.jks
+*.asc
+*.gpg
+*.sig
+
+# ==============================================================================
+# Firebase Emulators & Local Database State (PostgreSQL / PGlite / SQLite)
+# ==============================================================================
 .firebase/
 firebase-export-*/
 emulator-data/
@@ -26,40 +45,132 @@ dataconnect/.dataconnect/
 pgliteData/
 pgdata/
 
-# Dependencies & build artifacts
+# Local SQLite databases, journals, and backups
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.bak
+
+# ==============================================================================
+# Dependencies, Build Outputs & Caches
+# ==============================================================================
 node_modules/
+.npm/
 .pnp
 .pnp.js
+.pnp.*
+.yarn/
 dist/
 **/dist/
 build/
-release/
+out/
 .vite/
-coverage/
-*.tsbuildinfo
+**/.vite/
 .cache/
+.parcel-cache/
+.turbo/
+.eslintcache
+.prettiercache
+*.tsbuildinfo
 
-# Temp Git materialization folders & uploaded test assets
+# ==============================================================================
+# Electron Packager / Installer Outputs & Release Intermediates
+# ==============================================================================
+release/
+dist-release/
+release-assets/
+*-unpacked/
+*.dmg
+*.dmg.blockmap
+*.exe
+*.exe.blockmap
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.msi
+*.nsis.*
+*.nsis.7z
+*.7z
+builder-debug.yml
+builder-effective-config.yaml
+latest*.yml
+checksums-*.txt
+SHA256SUMS.txt
+
+# ==============================================================================
+# Crash Dumps, Profiling, Test Reports & Coverage
+# ==============================================================================
+*.dmp
+*.mdmp
+*.hdmp
+*.stackdump
+core.[0-9]*
+*.core
+heapdump-*.heapsnapshot
+*.heapsnapshot
+*.cpuprofile
+hs_err_pid*.log
+replay_pid*.log
+Crashpad/
+dumps/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+junit.xml
+clover.xml
+lcov.info
+**/test-report*.xml
+
+# ==============================================================================
+# PID Files, Temp Workspace Folders & Local Dev State
+# ==============================================================================
+*.pid
+*.pid.lock
+*.tmp
+*.temp
+*.lck
+.tmp/
 tmp/
 .anvil-tmp/
+.anvil/
 anvil-git-*/
 uploads/
 test-assets/
+*.local
 
-# Logs, OS & editor files
+# ==============================================================================
+# Logs, OS & Editor Artifacts
+# ==============================================================================
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
 Thumbs.db
+ehthumbs.db
 desktop.ini
+$RECYCLE.BIN/
 .idea/
+.fleet/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+*.sublime-workspace
+*.sublime-project
 *.swp
 *.swo
 *~
-service-account.json
