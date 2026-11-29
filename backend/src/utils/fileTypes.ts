@@ -239,6 +239,7 @@ export const TEXT_EXTENSIONS = new Set([
   ".nvmrc",
   ".prettierrc",
   ".prettierignore",
+  ".lock",
 ]);
 
 export const EXTENSIONLESS_TEXT_FILENAMES = new Set([

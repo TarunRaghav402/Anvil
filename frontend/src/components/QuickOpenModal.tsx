@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileCode2, Search } from "lucide-react";
 import type { AnvilProjectNode } from "../types/anvil";
 
@@ -47,18 +48,17 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
 
   if (!open) return null;
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-14"
+      className="fixed inset-0 z-[100] bg-black/55 ide-backdrop-enter flex items-start justify-center pt-16 px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl anvil-poly-frame shadow-2xl"
-        style={{ "--anvil-c": "8px" } as React.CSSProperties}
+        className="w-full max-w-xl ide-window ide-sheet-enter overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-[#3c3c3c] bg-[#3c3c3c]/40">
-          <Search className="w-4 h-4 text-[#858585]" />
+        <div className="h-10 flex items-center gap-2.5 px-3.5 border-b border-[#2b2d34] bg-[#18191d]">
+          <Search className="w-4 h-4 text-[#0a84ff] shrink-0" />
           <input
             autoFocus
             type="text"
@@ -84,13 +84,16 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
               }
             }}
             placeholder="Quick Open file by name (Ctrl/Cmd+P)..."
-            className="flex-1 bg-transparent focus:outline-none text-[13px] text-white font-mono"
+            className="flex-1 bg-transparent focus:outline-none text-[13px] text-white font-mono placeholder:text-[#6d707a]"
           />
+          <kbd className="h-5 inline-flex items-center text-[10px] font-mono px-1.5 ide-badge bg-[#23252c] border border-[#323540] text-[#8b8f99] shrink-0">
+            ESC
+          </kbd>
         </div>
 
-        <div className="max-h-72 overflow-y-auto divide-y divide-[#2d2d2d]">
+        <div className="max-h-72 overflow-y-auto py-1">
           {filtered.length === 0 ? (
-            <div className="px-4 py-3 text-[12px] text-[#858585]">No matching files.</div>
+            <div className="px-4 py-4 text-[12px] text-[#71747e] text-center">No matching files.</div>
           ) : (
             filtered.map((file, idx) => (
               <button
@@ -100,13 +103,13 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
                   onSelect(file);
                   onClose();
                 }}
-                className={`w-full text-left px-3 py-2 flex items-center gap-2 text-[12px] font-mono cursor-pointer ${
+                className={`w-full h-8 text-left px-3.5 flex items-center gap-2 text-[12px] font-mono cursor-pointer border-l-2 transition-colors ${
                   idx === selectedIdx
-                    ? "bg-[#094771] text-white"
-                    : "hover:bg-[#2a2d2e] text-[#cccccc]"
+                    ? "bg-[#232732] border-l-[#0a84ff] text-white"
+                    : "hover:bg-[#23252c] border-l-transparent text-[#d4d6dc]"
                 }`}
               >
-                <FileCode2 className="w-3.5 h-3.5 text-[#569cd6] shrink-0" />
+                <FileCode2 className="w-3.5 h-3.5 text-[#6cb6ff] shrink-0" />
                 <span className="truncate">{file.relativePath}</span>
               </button>
             ))
@@ -115,4 +118,6 @@ export const QuickOpenModal: React.FC<QuickOpenModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 };

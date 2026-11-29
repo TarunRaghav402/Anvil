@@ -1,0 +1,30 @@
+{
+  "name": "anvil-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Anvil — Cross-platform desktop application and local agent",
+  "author": "Anvil Team <team@anvil.dev>",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "tsc",
+    "build:clean": "rm -rf dist && tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc && electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

@@ -12,6 +12,8 @@ function parseValidProjectRole(raw: unknown): ProjectRole | null {
     : null;
 }
 import { revokePreviewTokensForUser } from "./previewTokens.js";
+import { TerminalService } from "./terminalService.js";
+import { googleDriveService, type GoogleDriveService } from "./googleDriveService.js";
 import type { YjsCollaborationServer } from "./yjsServer.js";
 
 const SESSION_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -66,13 +68,27 @@ export function generateSessionCode(): string {
 export class SessionManager {
   private io: SocketIOServer;
   private yjs: YjsCollaborationServer;
+  private terminalService: TerminalService;
   private socketMeta = new Map<string, SocketUserMeta>();
   private hostGraceTimers = new Map<string, NodeJS.Timeout>();
   private previewDebounceTimers = new Map<string, NodeJS.Timeout>();
 
-  constructor(io: SocketIOServer, yjs: YjsCollaborationServer) {
+  constructor(
+    io: SocketIOServer,
+    yjs: YjsCollaborationServer,
+    driveService: GoogleDriveService = googleDriveService
+  ) {
     this.io = io;
     this.yjs = yjs;
+    this.terminalService = new TerminalService(
+      io,
+      yjs,
+      {
+        emitTreeUpdated: (projectId) => this.emitTreeUpdated(projectId),
+        schedulePreviewReload: (projectId, reason) => this.schedulePreviewReload(projectId, reason),
+      },
+      driveService
+    );
   }
 
   initSocketHandlers(): void {
@@ -114,6 +130,7 @@ export class SessionManager {
             // Leave previous project room if switching projects on same socket
             const prev = this.socketMeta.get(socket.id);
             if (prev && prev.projectId !== payload.projectId) {
+              this.terminalService.cleanupSocket(socket.id);
               socket.leave(this.roomName(prev.projectId));
               this.socketMeta.delete(socket.id);
               this.broadcastPresence(prev.projectId);
@@ -195,7 +212,77 @@ export class SessionManager {
         this.broadcastPresence(meta.projectId);
       });
 
+      socket.on(
+        "terminal:open",
+        async (
+          payload: { termId: string },
+          ack?: (res: { ok: boolean; termId?: string; cwd?: string; projectName?: string; error?: string }) => void
+        ) => {
+          try {
+            const meta = this.socketMeta.get(socket.id);
+            if (!meta) {
+              ack?.({ ok: false, error: "Join a workspace project first." });
+              return;
+            }
+            const termId = typeof payload?.termId === "string" ? payload.termId : "";
+            const res = await this.terminalService.openTerminal(
+              socket.id,
+              { id: meta.userId, username: meta.username },
+              meta.projectId,
+              termId
+            );
+            ack?.(res);
+          } catch (err: unknown) {
+            ack?.({ ok: false, error: err instanceof Error ? err.message : "Failed to open terminal." });
+          }
+        }
+      );
+
+      socket.on(
+        "terminal:exec",
+        async (
+          payload: { termId: string; command: string },
+          ack?: (res: { ok: boolean; error?: string }) => void
+        ) => {
+          try {
+            const meta = this.socketMeta.get(socket.id);
+            if (!meta) {
+              ack?.({ ok: false, error: "Not attached to a workspace project." });
+              return;
+            }
+            const termId = typeof payload?.termId === "string" ? payload.termId : "";
+            const command = typeof payload?.command === "string" ? payload.command : "";
+            const res = await this.terminalService.execCommand(socket.id, termId, command);
+            ack?.(res);
+          } catch (err: unknown) {
+            ack?.({ ok: false, error: err instanceof Error ? err.message : "Execution failed." });
+          }
+        }
+      );
+
+      socket.on("terminal:input", (payload: { termId: string; data: string }) => {
+        if (!this.socketMeta.has(socket.id)) return;
+        if (typeof payload?.termId === "string" && typeof payload?.data === "string") {
+          this.terminalService.sendInput(socket.id, payload.termId, payload.data);
+        }
+      });
+
+      socket.on("terminal:signal", (payload: { termId: string; signal?: "SIGINT" | "SIGTERM" }) => {
+        if (!this.socketMeta.has(socket.id)) return;
+        if (typeof payload?.termId === "string") {
+          const sig = payload.signal === "SIGTERM" ? "SIGTERM" : "SIGINT";
+          this.terminalService.sendSignal(socket.id, payload.termId, sig);
+        }
+      });
+
+      socket.on("terminal:close", (payload: { termId: string }) => {
+        if (typeof payload?.termId === "string") {
+          this.terminalService.closeTerminal(socket.id, payload.termId);
+        }
+      });
+
       socket.on("disconnect", () => {
+        this.terminalService.cleanupSocket(socket.id);
         const meta = this.socketMeta.get(socket.id);
         if (!meta) return;
         this.socketMeta.delete(socket.id);
@@ -436,6 +523,7 @@ export class SessionManager {
 
     for (const [socketId, meta] of Array.from(this.socketMeta.entries())) {
       if (sameUuid(meta.projectId, projectId) && meta.userId === userId) {
+        this.terminalService.cleanupSocket(socketId);
         const sock: Socket | undefined = this.io.sockets.sockets.get(socketId);
         if (sock) {
           sock.emit("access:revoked", { projectId, reason });

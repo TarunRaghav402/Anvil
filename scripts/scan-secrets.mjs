@@ -17,6 +17,7 @@ const SKIP_DIRS = new Set([
   "node_modules",
   "dist",
   "build",
+  "release",
   ".git",
   ".firebase",
   ".dataconnect",

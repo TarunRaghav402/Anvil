@@ -25,11 +25,41 @@ export interface DbUser {
   createdAt: string;
 }
 
-export interface DbProject {
+export interface DbGoogleDriveConnection {
+  id: string;
+  connectedEmail: string | null;
+  scope: string;
+  encryptedRefreshToken: string;
+  connectedByUserId: string;
+  updatedAt: string;
+}
+
+export interface DbWorkspace {
   id: string;
   ownerId: string;
   name: string;
+  googleDriveFolderId: string | null;
+  driveAccountEmail: string | null;
+  updatedAt: string;
+  owner?: { id: string; username: string; email?: string };
+}
+
+export interface DbWorkspaceMember {
+  workspaceId: string;
+  userId: string;
+  addedBy: string;
+  role: string;
+  createdAt: string;
+  user?: { id: string; username: string; email: string; planTier?: string };
+}
+
+export interface DbProject {
+  id: string;
+  ownerId: string;
+  workspaceId?: string | null;
+  name: string;
   githubOriginUrl: string | null;
+  googleDriveFolderId: string | null;
   defaultBranch: string;
   entryFile: string;
   updatedAt: string;
@@ -55,6 +85,9 @@ export interface DbProjectNode {
   contentText: string | null;
   storagePath: string | null;
   mimeType: string;
+  googleDriveFileId?: string | null;
+  driveModifiedTime?: string | null;
+  syncStatus?: string | null;
   updatedAt: string;
 }
 
@@ -217,11 +250,247 @@ export const db = {
     );
   },
 
+  async getGoogleDriveConnection(id = "primary"): Promise<DbGoogleDriveConnection | null> {
+    const data = await execRead<{ googleDriveConnection: DbGoogleDriveConnection | null }>(
+      `query GetGoogleDriveConnection($id: String!) {
+        googleDriveConnection(id: $id) {
+          id connectedEmail scope encryptedRefreshToken connectedByUserId updatedAt
+        }
+      }`,
+      { id }
+    );
+    return data.googleDriveConnection ?? null;
+  },
+
+  async upsertGoogleDriveConnection(input: {
+    id?: string;
+    connectedEmail: string | null;
+    scope: string;
+    encryptedRefreshToken: string;
+    connectedByUserId: string;
+  }): Promise<void> {
+    await execWrite(
+      `mutation UpsertGoogleDriveConnection(
+        $id: String!,
+        $connectedEmail: String,
+        $scope: String!,
+        $encryptedRefreshToken: String!,
+        $connectedByUserId: String!,
+        $updatedAt: Timestamp!
+      ) {
+        googleDriveConnection_upsert(data: {
+          id: $id,
+          connectedEmail: $connectedEmail,
+          scope: $scope,
+          encryptedRefreshToken: $encryptedRefreshToken,
+          connectedByUserId: $connectedByUserId,
+          updatedAt: $updatedAt
+        })
+      }`,
+      {
+        id: input.id ?? "primary",
+        connectedEmail: input.connectedEmail,
+        scope: input.scope,
+        encryptedRefreshToken: input.encryptedRefreshToken,
+        connectedByUserId: input.connectedByUserId,
+        updatedAt: new Date().toISOString(),
+      }
+    );
+  },
+
+  async deleteGoogleDriveConnection(id = "primary"): Promise<void> {
+    await execWrite(
+      `mutation DeleteGoogleDriveConnection($id: String!) {
+        googleDriveConnection_delete(id: $id)
+      }`,
+      { id }
+    );
+  },
+
+  async getWorkspaceById(id: string): Promise<DbWorkspace | null> {
+    const data = await execRead<{ workspace: DbWorkspace | null }>(
+      `query GetWorkspaceById($id: UUID!) {
+        workspace(id: $id) {
+          id ownerId name googleDriveFolderId driveAccountEmail updatedAt
+          owner { id username email }
+        }
+      }`,
+      { id }
+    );
+    return data.workspace ?? null;
+  },
+
+  async listWorkspacesForUser(userId: string): Promise<Array<DbWorkspace & { role: string }>> {
+    const data = await execRead<{
+      workspaceMembers: Array<{ role: string; workspace: DbWorkspace }>;
+    }>(
+      `query ListWorkspacesForUser($userId: String!) {
+        workspaceMembers(where: { userId: { eq: $userId } }) {
+          role
+          workspace {
+            id ownerId name googleDriveFolderId driveAccountEmail updatedAt
+            owner { id username }
+          }
+        }
+      }`,
+      { userId }
+    );
+    return data.workspaceMembers.map((wm) => ({
+      ...wm.workspace,
+      role: wm.role,
+    }));
+  },
+
+  async createWorkspace(input: {
+    id: string;
+    ownerId: string;
+    name: string;
+    googleDriveFolderId?: string | null;
+    driveAccountEmail?: string | null;
+  }): Promise<void> {
+    await execWrite(
+      `mutation CreateWorkspace(
+        $id: UUID!,
+        $ownerId: String!,
+        $name: String!,
+        $googleDriveFolderId: String,
+        $driveAccountEmail: String
+      ) {
+        workspace_insert(data: {
+          id: $id,
+          ownerId: $ownerId,
+          name: $name,
+          googleDriveFolderId: $googleDriveFolderId,
+          driveAccountEmail: $driveAccountEmail
+        })
+      }`,
+      {
+        id: input.id,
+        ownerId: input.ownerId,
+        name: input.name,
+        googleDriveFolderId: input.googleDriveFolderId ?? null,
+        driveAccountEmail: input.driveAccountEmail ?? null,
+      }
+    );
+  },
+
+  async updateWorkspace(
+    id: string,
+    patch: {
+      name?: string;
+      googleDriveFolderId?: string | null;
+      driveAccountEmail?: string | null;
+    }
+  ): Promise<void> {
+    const dataFields: string[] = [`updatedAt: $updatedAt`];
+    const vars: Record<string, unknown> = { id, updatedAt: new Date().toISOString() };
+    const varDefs: string[] = ["$id: UUID!", "$updatedAt: Timestamp!"];
+
+    if (patch.name !== undefined) {
+      varDefs.push("$name: String!");
+      dataFields.push("name: $name");
+      vars.name = patch.name;
+    }
+    if (patch.googleDriveFolderId !== undefined) {
+      varDefs.push("$googleDriveFolderId: String");
+      dataFields.push("googleDriveFolderId: $googleDriveFolderId");
+      vars.googleDriveFolderId = patch.googleDriveFolderId;
+    }
+    if (patch.driveAccountEmail !== undefined) {
+      varDefs.push("$driveAccountEmail: String");
+      dataFields.push("driveAccountEmail: $driveAccountEmail");
+      vars.driveAccountEmail = patch.driveAccountEmail;
+    }
+
+    await execWrite(
+      `mutation UpdateWorkspace(${varDefs.join(", ")}) {
+        workspace_update(id: $id, data: { ${dataFields.join(", ")} })
+      }`,
+      vars
+    );
+  },
+
+  async deleteWorkspace(id: string): Promise<void> {
+    await execWrite(
+      `mutation DeleteWorkspace($id: UUID!) {
+        workspace_delete(id: $id)
+      }`,
+      { id }
+    );
+  },
+
+  async getWorkspaceMember(workspaceId: string, userId: string): Promise<DbWorkspaceMember | null> {
+    const data = await execRead<{ workspaceMember: DbWorkspaceMember | null }>(
+      `query GetWorkspaceMember($workspaceId: UUID!, $userId: String!) {
+        workspaceMember(key: { workspaceId: $workspaceId, userId: $userId }) {
+          workspaceId userId addedBy role createdAt
+          user { id username email }
+        }
+      }`,
+      { workspaceId, userId }
+    );
+    return data.workspaceMember ?? null;
+  },
+
+  async listWorkspaceMembers(workspaceId: string): Promise<DbWorkspaceMember[]> {
+    const data = await execRead<{ workspaceMembers: DbWorkspaceMember[] }>(
+      `query ListWorkspaceMembers($workspaceId: UUID!) {
+        workspaceMembers(where: { workspaceId: { eq: $workspaceId } }) {
+          workspaceId userId addedBy role createdAt
+          user { id username email planTier }
+        }
+      }`,
+      { workspaceId }
+    );
+    return data.workspaceMembers;
+  },
+
+  async upsertWorkspaceMember(input: {
+    workspaceId: string;
+    userId: string;
+    addedBy: string;
+    role: string;
+  }): Promise<void> {
+    await execWrite(
+      `mutation UpsertWorkspaceMember($workspaceId: UUID!, $userId: String!, $addedBy: String!, $role: String!) {
+        workspaceMember_upsert(data: {
+          workspaceId: $workspaceId,
+          userId: $userId,
+          addedBy: $addedBy,
+          role: $role
+        })
+      }`,
+      input
+    );
+  },
+
+  async deleteWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
+    await execWrite(
+      `mutation DeleteWorkspaceMember($workspaceId: UUID!, $userId: String!) {
+        workspaceMember_delete(key: { workspaceId: $workspaceId, userId: $userId })
+      }`,
+      { workspaceId, userId }
+    );
+  },
+
+  async listProjectsByWorkspace(workspaceId: string): Promise<DbProject[]> {
+    const data = await execRead<{ projects: DbProject[] }>(
+      `query ListProjectsByWorkspace($workspaceId: UUID!) {
+        projects(where: { workspaceId: { eq: $workspaceId } }, orderBy: [{ updatedAt: DESC }]) {
+          id ownerId workspaceId name githubOriginUrl googleDriveFolderId defaultBranch entryFile updatedAt
+          owner { id username }
+        }
+      }`,
+      { workspaceId }
+    );
+    return data.projects;
+  },
+
   async getProjectById(id: string): Promise<DbProject | null> {
     const data = await execRead<{ project: DbProject | null }>(
       `query GetProjectById($id: UUID!) {
         project(id: $id) {
-          id ownerId name githubOriginUrl defaultBranch entryFile updatedAt
+          id ownerId workspaceId name githubOriginUrl googleDriveFolderId defaultBranch entryFile updatedAt
           owner { id username email }
         }
       }`,
@@ -231,49 +500,82 @@ export const db = {
   },
 
   async listProjectsForUser(userId: string): Promise<Array<DbProject & { permanent: boolean }>> {
-    const data = await execRead<{
-      projectMembers: Array<{ permanent: boolean; project: DbProject }>;
-    }>(
-      `query ListProjectsForUser($userId: String!) {
-        projectMembers(where: { userId: { eq: $userId } }) {
-          permanent
-          project {
-            id ownerId name githubOriginUrl defaultBranch entryFile updatedAt
-            owner { id username }
+    const [data, workspaces] = await Promise.all([
+      execRead<{
+        projectMembers: Array<{ permanent: boolean; project: DbProject }>;
+      }>(
+        `query ListProjectsForUser($userId: String!) {
+          projectMembers(where: { userId: { eq: $userId } }) {
+            permanent
+            project {
+              id ownerId workspaceId name githubOriginUrl googleDriveFolderId defaultBranch entryFile updatedAt
+              owner { id username }
+            }
           }
+        }`,
+        { userId }
+      ),
+      this.listWorkspacesForUser(userId),
+    ]);
+
+    const byId = new Map<string, DbProject & { permanent: boolean }>();
+    for (const pm of data.projectMembers) {
+      byId.set(pm.project.id.replace(/-/g, "").toLowerCase(), {
+        ...pm.project,
+        permanent: pm.permanent,
+      });
+    }
+
+    for (const ws of workspaces) {
+      const wsProjects = await this.listProjectsByWorkspace(ws.id);
+      for (const proj of wsProjects) {
+        const key = proj.id.replace(/-/g, "").toLowerCase();
+        if (!byId.has(key)) {
+          byId.set(key, { ...proj, permanent: true });
         }
-      }`,
-      { userId }
-    );
-    return data.projectMembers.map((pm) => ({
-      ...pm.project,
-      permanent: pm.permanent,
-    }));
+      }
+    }
+
+    return Array.from(byId.values());
   },
 
   async createProject(input: {
     id: string;
     ownerId: string;
+    workspaceId?: string | null;
     name: string;
     defaultBranch?: string;
     entryFile?: string;
+    googleDriveFolderId?: string | null;
   }): Promise<void> {
     await execWrite(
-      `mutation CreateProject($id: UUID!, $ownerId: String!, $name: String!, $defaultBranch: String!, $entryFile: String!) {
+      `mutation CreateProject(
+        $id: UUID!,
+        $ownerId: String!,
+        $workspaceId: UUID,
+        $name: String!,
+        $defaultBranch: String!,
+        $entryFile: String!,
+        $googleDriveFolderId: String
+      ) {
         project_insert(data: {
           id: $id,
           ownerId: $ownerId,
+          workspaceId: $workspaceId,
           name: $name,
           defaultBranch: $defaultBranch,
-          entryFile: $entryFile
+          entryFile: $entryFile,
+          googleDriveFolderId: $googleDriveFolderId
         })
       }`,
       {
         id: input.id,
         ownerId: input.ownerId,
+        workspaceId: input.workspaceId ?? null,
         name: input.name,
         defaultBranch: input.defaultBranch ?? "main",
         entryFile: input.entryFile ?? "index.html",
+        googleDriveFolderId: input.googleDriveFolderId ?? null,
       }
     );
   },
@@ -283,6 +585,7 @@ export const db = {
     patch: {
       name?: string;
       githubOriginUrl?: string | null;
+      googleDriveFolderId?: string | null;
       defaultBranch?: string;
       entryFile?: string;
     }
@@ -300,6 +603,11 @@ export const db = {
       varDefs.push("$githubOriginUrl: String");
       dataFields.push("githubOriginUrl: $githubOriginUrl");
       vars.githubOriginUrl = patch.githubOriginUrl;
+    }
+    if (patch.googleDriveFolderId !== undefined) {
+      varDefs.push("$googleDriveFolderId: String");
+      dataFields.push("googleDriveFolderId: $googleDriveFolderId");
+      vars.googleDriveFolderId = patch.googleDriveFolderId;
     }
     if (patch.defaultBranch !== undefined) {
       varDefs.push("$defaultBranch: String!");
@@ -381,7 +689,7 @@ export const db = {
           where: { projectId: { eq: $projectId } }
           orderBy: [{ nodeType: ASC }, { name: ASC }]
         ) {
-          id projectId parentId name uniqueSiblingKey nodeType contentText storagePath mimeType updatedAt
+          id projectId parentId name uniqueSiblingKey nodeType contentText storagePath mimeType googleDriveFileId driveModifiedTime syncStatus updatedAt
         }
       }`,
       { projectId }
@@ -393,7 +701,7 @@ export const db = {
     const data = await execRead<{ projectNode: DbProjectNode | null }>(
       `query GetProjectNodeById($id: UUID!) {
         projectNode(id: $id) {
-          id projectId parentId name uniqueSiblingKey nodeType contentText storagePath mimeType updatedAt
+          id projectId parentId name uniqueSiblingKey nodeType contentText storagePath mimeType googleDriveFileId driveModifiedTime syncStatus updatedAt
         }
       }`,
       { id }
@@ -410,6 +718,9 @@ export const db = {
     contentText: string | null;
     storagePath: string | null;
     mimeType: string;
+    googleDriveFileId?: string | null;
+    driveModifiedTime?: string | null;
+    syncStatus?: string | null;
   }): Promise<void> {
     const normalizedName = normalizeNodeName(input.name);
     const uniqueSiblingKey = buildUniqueSiblingKey(input.projectId, input.parentId, normalizedName);
@@ -423,7 +734,10 @@ export const db = {
         $nodeType: String!,
         $contentText: String,
         $storagePath: String,
-        $mimeType: String!
+        $mimeType: String!,
+        $googleDriveFileId: String,
+        $driveModifiedTime: String,
+        $syncStatus: String
       ) {
         projectNode_insert(data: {
           id: $id,
@@ -434,13 +748,56 @@ export const db = {
           nodeType: $nodeType,
           contentText: $contentText,
           storagePath: $storagePath,
-          mimeType: $mimeType
+          mimeType: $mimeType,
+          googleDriveFileId: $googleDriveFileId,
+          driveModifiedTime: $driveModifiedTime,
+          syncStatus: $syncStatus
         })
       }`,
       {
-        ...input,
+        id: input.id,
+        projectId: input.projectId,
+        parentId: input.parentId,
         name: normalizedName,
         uniqueSiblingKey,
+        nodeType: input.nodeType,
+        contentText: input.contentText,
+        storagePath: input.storagePath,
+        mimeType: input.mimeType,
+        googleDriveFileId: input.googleDriveFileId ?? null,
+        driveModifiedTime: input.driveModifiedTime ?? null,
+        syncStatus: input.syncStatus ?? null,
+      }
+    );
+  },
+
+  async updateProjectNodeDriveMeta(input: {
+    id: string;
+    googleDriveFileId?: string | null;
+    driveModifiedTime?: string | null;
+    syncStatus?: string | null;
+  }): Promise<void> {
+    await execWrite(
+      `mutation UpdateProjectNodeDriveMeta(
+        $id: UUID!,
+        $googleDriveFileId: String,
+        $driveModifiedTime: String,
+        $syncStatus: String,
+        $updatedAt: Timestamp!
+      ) {
+        projectNode_update(id: $id, data: {
+          googleDriveFileId: $googleDriveFileId,
+          driveModifiedTime: $driveModifiedTime,
+          syncStatus: $syncStatus,
+          updatedAt: $updatedAt
+        })
+      }`,
+      {
+        id: input.id,
+        googleDriveFileId: input.googleDriveFileId ?? null,
+        driveModifiedTime: input.driveModifiedTime ?? null,
+        syncStatus: input.syncStatus ?? null,
+        updatedAt: new Date().toISOString(),
       }
     );
   },
@@ -517,7 +874,7 @@ export const db = {
       `query GetSessionByCode($sessionCode: String!) {
         sessions(where: { sessionCode: { eq: $sessionCode } }, limit: 1) {
           id projectId hostId sessionCode status isPersistent createdAt endedAt
-          project { id name ownerId githubOriginUrl defaultBranch entryFile updatedAt }
+          project { id name ownerId githubOriginUrl googleDriveFolderId defaultBranch entryFile updatedAt }
         }
       }`,
       { sessionCode: sessionCode.trim().toUpperCase() }

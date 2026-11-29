@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
+import { ADMIN_EMAILS, resolveUserPlanTier } from "../../../appConfig.js";
+import { env } from "../config/env.js";
 import { adminAuth } from "../config/firebase.js";
 import { db, type DbUser } from "../services/db.js";
 
@@ -6,6 +8,8 @@ export interface AuthContext {
   uid: string;
   email: string;
   emailVerified: boolean;
+  claimRole?: string;
+  claimPlanTier?: string;
 }
 
 declare global {
@@ -32,6 +36,8 @@ export async function verifyTokenString(token: string): Promise<AuthContext> {
     uid: decoded.uid,
     email,
     emailVerified: Boolean(decoded.email_verified),
+    claimRole: typeof decoded.role === "string" ? decoded.role : undefined,
+    claimPlanTier: typeof decoded.planTier === "string" ? decoded.planTier : undefined,
   };
 }
 
@@ -86,6 +92,38 @@ export async function requireVerifiedUser(
   } catch (err) {
     next(err);
   }
+}
+
+export function isServerAdminUser(user: Pick<DbUser, "username" | "email" | "planTier">, authEmail?: string): boolean {
+  const effectiveAdmins = [...ADMIN_EMAILS, ...env.ADMIN_EMAILS];
+  const candidateEmails = [authEmail, user.email]
+    .map((e) => e?.trim().toLowerCase())
+    .filter((e): e is string => Boolean(e));
+
+  for (const email of candidateEmails) {
+    if (
+      resolveUserPlanTier(
+        { username: user.username, email },
+        user.planTier,
+        { adminEmails: effectiveAdmins, trustAdminTier: false }
+      ) === "admin"
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function requireAdminUser(req: Request, res: Response, next: NextFunction): void {
+  if (!req.dbUser) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  if (!isServerAdminUser(req.dbUser, req.auth?.email)) {
+    res.status(403).json({ error: "Forbidden: administrator privileges are required." });
+    return;
+  }
+  next();
 }
 
 export async function verifyVerifiedRegisteredUser(token: string): Promise<{

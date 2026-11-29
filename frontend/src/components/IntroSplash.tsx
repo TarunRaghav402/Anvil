@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { APP_NAME, APP_TAGLINE } from "../../../appConfig";
-import { anvilSound } from "../utils/anvilAudio";
+import { anvilSound, MINECRAFT_ANVIL_STRIKES } from "../utils/anvilAudio";
 
 interface IntroSplashProps {
   /** Whether background Firebase auth & profile sync has settled */
@@ -39,23 +39,60 @@ const SPARKS_STRIKE_2: SparkSpec[] = [
   { id: "s2-h", tx: 68, ty: -14, color: "#ffffff", size: 3 },
 ];
 
-const STRIKE_1_MS = 765;
-const STRIKE_2_MS = 1300;
-const INTRO_HOLD_MS = 2250;
-const FADE_OUT_MS = 450;
+export const ANVIL_INTRO_TIMING = {
+  hammerDurationMs: 2550,
+  strike1Ms: 765,
+  strike2Ms: 1300,
+  introHoldMs: 2250,
+  maxSplashMs: 4200,
+  fadeOutMs: 450,
+} as const;
+
+export function readHammerAnimationElapsedMs(
+  hammerEl: Element | null,
+  fallbackElapsedMs: number
+): number {
+  const animations = hammerEl?.getAnimations?.() ?? [];
+  const hammerAnim =
+    animations.find(
+      (a) => "animationName" in a && (a as CSSAnimation).animationName === "anvilHammerChoreography"
+    ) ?? animations[0];
+  if (
+    hammerAnim &&
+    typeof hammerAnim.currentTime === "number" &&
+    Number.isFinite(hammerAnim.currentTime)
+  ) {
+    return hammerAnim.currentTime;
+  }
+  return fallbackElapsedMs;
+}
+
+export function shouldDismissIntro(state: {
+  animComplete: boolean;
+  authReady: boolean;
+  skipped: boolean;
+  timedOut: boolean;
+}): boolean {
+  return state.skipped || (state.animComplete && (state.authReady || state.timedOut));
+}
 
 export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish }) => {
   const [strikePhase, setStrikePhase] = useState<0 | 1 | 2>(0);
   const [animComplete, setAnimComplete] = useState(false);
+  const [skipped, setSkipped] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
   const [muted, setMuted] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
 
+  const hammerRef = useRef<SVGGElement | null>(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
   const finishedOnceRef = useRef(false);
+  const fadeMsRef = useRef<number>(ANVIL_INTRO_TIMING.fadeOutMs);
+  fadeMsRef.current = skipped ? 200 : ANVIL_INTRO_TIMING.fadeOutMs;
 
   const triggerStrikeSound = useCallback((intensity: number, baseFreqHz: number) => {
     if (mutedRef.current) return;
@@ -68,8 +105,13 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
     });
   }, []);
 
-  // Attempt Web Audio unlock smoothly on initial mount and on any user gesture
+  // Pre-warm audio synthesis buffers and unlock Web Audio cleanly
   useEffect(() => {
+    anvilSound.preloadStrikes([
+      MINECRAFT_ANVIL_STRIKES.first.baseFreqHz,
+      MINECRAFT_ANVIL_STRIKES.second.baseFreqHz,
+    ]);
+
     void anvilSound.unlock().then((ok) => {
       if (!ok && !mutedRef.current) {
         setAudioBlocked(true);
@@ -93,32 +135,89 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
     };
   }, []);
 
-  // Schedule synchronized strike impacts, sound, and animation end
+  // Lock sound + sparks + impact flash directly to the CSS hammer animation clock
   useEffect(() => {
-    const t1 = window.setTimeout(() => {
+    const fallbackStartMs =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
+    let fired1 = false;
+    let fired2 = false;
+    let completed = false;
+    let rafId = 0;
+
+    const triggerStrike1 = () => {
+      if (fired1) return;
+      fired1 = true;
       setStrikePhase(1);
-      triggerStrikeSound(0.85, 620);
-    }, STRIKE_1_MS);
+      triggerStrikeSound(
+        MINECRAFT_ANVIL_STRIKES.first.intensity,
+        MINECRAFT_ANVIL_STRIKES.first.baseFreqHz
+      );
+    };
 
-    const t2 = window.setTimeout(() => {
+    const triggerStrike2 = () => {
+      if (fired2) return;
+      fired2 = true;
       setStrikePhase(2);
-      triggerStrikeSound(1.0, 698);
-    }, STRIKE_2_MS);
+      triggerStrikeSound(
+        MINECRAFT_ANVIL_STRIKES.second.intensity,
+        MINECRAFT_ANVIL_STRIKES.second.baseFreqHz
+      );
+    };
 
-    const tDone = window.setTimeout(() => {
+    const markComplete = () => {
+      if (completed) return;
+      completed = true;
       setAnimComplete(true);
-    }, INTRO_HOLD_MS);
+    };
+
+    const syncFrame = () => {
+      const fallbackElapsed =
+        (typeof performance !== "undefined" ? performance.now() : Date.now()) - fallbackStartMs;
+      const elapsed = readHammerAnimationElapsedMs(hammerRef.current, fallbackElapsed);
+
+      if (!fired1 && elapsed >= ANVIL_INTRO_TIMING.strike1Ms) {
+        triggerStrike1();
+      }
+      if (!fired2 && elapsed >= ANVIL_INTRO_TIMING.strike2Ms) {
+        triggerStrike2();
+      }
+      if (!completed && elapsed >= ANVIL_INTRO_TIMING.introHoldMs) {
+        markComplete();
+      }
+      if (!completed) {
+        rafId = window.requestAnimationFrame(syncFrame);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(syncFrame);
+
+    // Fallback timers ensure strikes & completion still fire if tab is backgrounded (rAF paused)
+    const t1 = window.setTimeout(triggerStrike1, ANVIL_INTRO_TIMING.strike1Ms + 120);
+    const t2 = window.setTimeout(triggerStrike2, ANVIL_INTRO_TIMING.strike2Ms + 120);
+    const tDone = window.setTimeout(markComplete, ANVIL_INTRO_TIMING.introHoldMs + 120);
+    const tCap = window.setTimeout(() => {
+      setTimedOut(true);
+    }, ANVIL_INTRO_TIMING.maxSplashMs);
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(tDone);
+      window.clearTimeout(tCap);
     };
   }, [triggerStrikeSound]);
 
-  // Begin smooth fade-out once BOTH animation completes (or skipped) and auth state is ready
+  const readyToExit = shouldDismissIntro({
+    animComplete,
+    authReady,
+    skipped,
+    timedOut,
+  });
+
+  // Begin smooth fade-out once animation + auth settle, skipped, or startup cap elapses
   useEffect(() => {
-    if (!animComplete || !authReady) return;
+    if (!readyToExit) return;
     setFadingOut(true);
 
     const tFinish = window.setTimeout(() => {
@@ -126,14 +225,15 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         finishedOnceRef.current = true;
         onFinishRef.current();
       }
-    }, FADE_OUT_MS);
+    }, fadeMsRef.current);
 
     return () => {
       window.clearTimeout(tFinish);
     };
-  }, [animComplete, authReady]);
+  }, [readyToExit]);
 
   const handleSkip = useCallback(() => {
+    setSkipped(true);
     setAnimComplete(true);
   }, []);
 
@@ -156,7 +256,10 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
       const unlocked = await anvilSound.unlock(250);
       if (unlocked) {
         setAudioBlocked(false);
-        void anvilSound.playStrike({ intensity: 0.75, baseFreqHz: 698 });
+        void anvilSound.playStrike({
+          intensity: MINECRAFT_ANVIL_STRIKES.second.intensity,
+          baseFreqHz: MINECRAFT_ANVIL_STRIKES.second.baseFreqHz,
+        });
       }
     }
   };
@@ -166,23 +269,12 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
       role="status"
       aria-live="polite"
       aria-label={`Loading ${APP_NAME}`}
-      className={`fixed inset-0 z-[100] bg-[#1e1e1e] text-[#cccccc] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-[100] ide-canvas text-[#ededef] flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-400 ease-out ${
         fadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* Top VS Code Cobalt accent bar */}
-      <div className="fixed top-0 left-0 right-0 h-[3px] bg-[#007acc]" />
-
-      {/* Subtle architectural dark grid + cobalt forge glow */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, #2b2b2e 1px, transparent 1px), linear-gradient(to bottom, #2b2b2e 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <div className="pointer-events-none absolute w-[420px] h-[220px] rounded-full bg-[#007acc]/12 blur-3xl -translate-y-6" />
+      {/* Top IDE accent hairline */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] bg-[#007acc]" />
 
       {/* Central Animated Stage */}
       <div className="relative flex flex-col items-center anvil-scene-enter px-6">
@@ -306,7 +398,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
               ))}
 
             {/* Forging Hammer pivoting onto deck center (178, 118) */}
-            <g className="anvil-hammer-arm">
+            <g ref={hammerRef} className="anvil-hammer-arm">
               {/* Handle */}
               <rect x="174" y="96" width="124" height="10" rx="2" fill="#ce9178" />
               <rect x="256" y="94.5" width="40" height="13" rx="2" fill="#3c3c3c" />
@@ -336,15 +428,15 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
             {APP_TAGLINE}
           </div>
 
-          <div className="w-52 h-[2px] bg-[#2d2d30] overflow-hidden mt-2">
+          <div className="w-52 h-[2px] bg-[#2a2c32] overflow-hidden mt-2">
             <div
-              className="h-full bg-[#007acc] anvil-progress-bar"
-              style={animComplete && !authReady ? { width: "96%" } : undefined}
+              className="h-full bg-[#0a84ff] anvil-progress-bar"
+              style={animComplete && !readyToExit ? { width: "96%" } : undefined}
             />
           </div>
 
           <div className="h-4 text-[11px] text-[#858585] font-mono">
-            {animComplete && !authReady ? "Connecting to workspace..." : "\u00A0"}
+            {animComplete && !readyToExit ? "Connecting to workspace..." : "\u00A0"}
           </div>
         </div>
       </div>
@@ -355,13 +447,13 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
           type="button"
           onClick={(e) => void handleToggleSound(e)}
           title={muted ? "Unmute strike sound" : audioBlocked ? "Enable forge sound" : "Mute strike sound"}
-          className={`anvil-btn anvil-btn-sm px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer ${
+          className={`ide-btn h-8 px-3 text-[11px] cursor-pointer ${
             audioBlocked && !muted
-              ? "anvil-btn-active text-[#9cdcfe] hover:text-white"
-              : "anvil-btn-secondary text-[#9d9d9d] hover:text-white"
+              ? "ide-btn-active"
+              : "ide-btn-secondary"
           }`}
         >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          {muted ? <VolumeX className="w-3.5 h-3.5 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
           <span>
             {muted ? "Muted" : audioBlocked ? "Tap for Sound" : "Sound On"}
           </span>
@@ -370,7 +462,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ authReady, onFinish })
         <button
           type="button"
           onClick={handleSkip}
-          className="anvil-btn anvil-btn-sm anvil-btn-secondary px-3 py-1.5 text-[11px] text-[#cccccc] hover:text-white cursor-pointer"
+          className="ide-btn ide-btn-secondary h-8 px-3.5 text-[11px] cursor-pointer"
         >
           Skip
         </button>

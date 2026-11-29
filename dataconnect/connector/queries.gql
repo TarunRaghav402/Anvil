@@ -31,12 +31,109 @@ query GetUserByEmail($email: String!) @auth(level: NO_ACCESS) {
   }
 }
 
+query GetGoogleDriveConnection($id: String!) @auth(level: NO_ACCESS) {
+  googleDriveConnection(id: $id) {
+    id
+    connectedEmail
+    scope
+    encryptedRefreshToken
+    connectedByUserId
+    updatedAt
+  }
+}
+
+query GetWorkspaceById($id: UUID!) @auth(level: NO_ACCESS) {
+  workspace(id: $id) {
+    id
+    ownerId
+    name
+    googleDriveFolderId
+    driveAccountEmail
+    updatedAt
+    owner {
+      id
+      username
+      email
+    }
+  }
+}
+
+query ListWorkspacesForUser($userId: String!) @auth(level: NO_ACCESS) {
+  workspaceMembers(where: { userId: { eq: $userId } }) {
+    role
+    createdAt
+    workspace {
+      id
+      ownerId
+      name
+      googleDriveFolderId
+      driveAccountEmail
+      updatedAt
+      owner {
+        id
+        username
+      }
+    }
+  }
+}
+
+query GetWorkspaceMember($workspaceId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  workspaceMember(key: { workspaceId: $workspaceId, userId: $userId }) {
+    workspaceId
+    userId
+    addedBy
+    role
+    createdAt
+    user {
+      id
+      username
+      email
+    }
+  }
+}
+
+query ListWorkspaceMembers($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  workspaceMembers(where: { workspaceId: { eq: $workspaceId } }) {
+    workspaceId
+    userId
+    addedBy
+    role
+    createdAt
+    user {
+      id
+      username
+      email
+      planTier
+    }
+  }
+}
+
+query ListProjectsByWorkspace($workspaceId: UUID!) @auth(level: NO_ACCESS) {
+  projects(where: { workspaceId: { eq: $workspaceId } }, orderBy: [{ updatedAt: DESC }]) {
+    id
+    ownerId
+    workspaceId
+    name
+    githubOriginUrl
+    googleDriveFolderId
+    defaultBranch
+    entryFile
+    updatedAt
+    owner {
+      id
+      username
+    }
+  }
+}
+
 query GetProjectById($id: UUID!) @auth(level: NO_ACCESS) {
   project(id: $id) {
     id
     ownerId
+    workspaceId
     name
     githubOriginUrl
+    googleDriveFolderId
     defaultBranch
     entryFile
     updatedAt
@@ -55,8 +152,10 @@ query ListProjectsForUser($userId: String!) @auth(level: NO_ACCESS) {
     project {
       id
       ownerId
+      workspaceId
       name
       githubOriginUrl
+      googleDriveFolderId
       defaultBranch
       entryFile
       updatedAt
@@ -113,6 +212,9 @@ query ListProjectNodes($projectId: UUID!) @auth(level: NO_ACCESS) {
     contentText
     storagePath
     mimeType
+    googleDriveFileId
+    driveModifiedTime
+    syncStatus
     updatedAt
   }
 }
@@ -128,6 +230,9 @@ query GetProjectNodeById($id: UUID!) @auth(level: NO_ACCESS) {
     contentText
     storagePath
     mimeType
+    googleDriveFileId
+    driveModifiedTime
+    syncStatus
     updatedAt
   }
 }
@@ -147,6 +252,7 @@ query GetSessionByCode($sessionCode: String!) @auth(level: NO_ACCESS) {
       name
       ownerId
       githubOriginUrl
+      googleDriveFolderId
       defaultBranch
       entryFile
     }

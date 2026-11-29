@@ -9,12 +9,44 @@ type User @table(name: "users", key: "id") {
   createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
 }
 
-type Project @table(name: "projects") {
+type GoogleDriveConnection @table(name: "google_drive_connections", key: "id") {
+  id: String! @col(name: "id", dataType: "varchar(64)")
+  connectedEmail: String @col(name: "connected_email", dataType: "varchar(255)")
+  scope: String! @col(name: "scope", dataType: "text")
+  encryptedRefreshToken: String! @col(name: "encrypted_refresh_token", dataType: "text")
+  connectedByUserId: String! @col(name: "connected_by_user_id")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Workspace @table(name: "workspaces") {
   id: UUID! @default(expr: "uuidV4()") @col(name: "id")
   owner: User! @ref(fields: "ownerId", references: "id")
   ownerId: String! @col(name: "owner_id")
   name: String! @col(name: "name", dataType: "varchar(120)")
+  googleDriveFolderId: String @col(name: "google_drive_folder_id", dataType: "varchar(255)")
+  driveAccountEmail: String @col(name: "drive_account_email", dataType: "varchar(255)")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type WorkspaceMember @table(name: "workspace_members", key: ["workspace", "user"]) {
+  workspace: Workspace! @ref(fields: "workspaceId", references: "id")
+  workspaceId: UUID! @col(name: "workspace_id")
+  user: User! @ref(fields: "userId", references: "id")
+  userId: String! @col(name: "user_id")
+  addedBy: String! @col(name: "added_by")
+  role: String! @default(value: "editor") @col(name: "role", dataType: "varchar(32)")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type Project @table(name: "projects") @index(fields: ["workspaceId"]) {
+  id: UUID! @default(expr: "uuidV4()") @col(name: "id")
+  owner: User! @ref(fields: "ownerId", references: "id")
+  ownerId: String! @col(name: "owner_id")
+  workspace: Workspace @ref(fields: "workspaceId", references: "id")
+  workspaceId: UUID @col(name: "workspace_id")
+  name: String! @col(name: "name", dataType: "varchar(120)")
   githubOriginUrl: String @col(name: "github_origin_url", dataType: "text")
+  googleDriveFolderId: String @col(name: "google_drive_folder_id", dataType: "varchar(255)")
   defaultBranch: String! @default(value: "main") @col(name: "default_branch", dataType: "varchar(120)")
   entryFile: String! @default(value: "index.html") @col(name: "entry_file", dataType: "varchar(255)")
   updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
@@ -44,6 +76,9 @@ type ProjectNode @table(name: "project_nodes")
   contentText: String @col(name: "content_text", dataType: "text")
   storagePath: String @col(name: "storage_path", dataType: "text")
   mimeType: String! @col(name: "mime_type", dataType: "varchar(127)")
+  googleDriveFileId: String @col(name: "google_drive_file_id", dataType: "varchar(255)")
+  driveModifiedTime: String @col(name: "drive_modified_time", dataType: "varchar(64)")
+  syncStatus: String @col(name: "sync_status", dataType: "varchar(32)")
   updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
 }
 

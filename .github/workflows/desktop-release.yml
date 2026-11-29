@@ -1,0 +1,256 @@
+name: Desktop Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish to GitHub Releases (true/false)"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    name: Verify & Test All Workspaces
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare environment file
+        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+
+      - name: Lint workspace
+        run: npm run lint
+
+      - name: Typecheck backend
+        run: npm --workspace=backend run typecheck
+
+      - name: Typecheck frontend
+        run: npm --workspace=frontend run typecheck
+
+      - name: Typecheck desktop
+        run: npm --workspace=desktop run typecheck
+
+      - name: Run backend tests
+        run: npm --workspace=backend run test
+
+      - name: Run frontend tests
+        run: npm --workspace=frontend run test
+
+      - name: Run desktop tests
+        run: npm --workspace=desktop run test
+
+      - name: Build backend
+        run: npm --workspace=backend run build
+
+      - name: Build frontend
+        run: npm --workspace=frontend run build
+
+      - name: Build desktop
+        run: npm --workspace=desktop run build
+
+  build-mac:
+    name: Build macOS (DMG & ZIP · arm64 + x64)
+    needs: [verify]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare environment file
+        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+
+      - name: Build frontend & desktop
+        run: npm run build:desktop
+
+      - name: Package macOS Applications
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npx electron-builder --mac dmg zip --publish never
+
+      - name: Generate macOS Checksums
+        run: |
+          cd release
+          shasum -a 256 *.dmg *.zip > checksums-mac.txt 2>/dev/null || true
+          cat checksums-mac.txt || true
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: anvil-macos
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/latest-mac.yml
+            release/checksums-mac.txt
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (NSIS Installer · x64)
+    needs: [verify]
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare environment file
+        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+
+      - name: Build frontend & desktop
+        run: npm run build:desktop
+
+      - name: Package Windows Installer
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          npx electron-builder --win nsis --publish never
+
+      - name: Generate Windows Checksums
+        shell: bash
+        run: |
+          cd release
+          sha256sum *.exe > checksums-win.txt 2>/dev/null || true
+          cat checksums-win.txt || true
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: anvil-windows
+          path: |
+            release/*.exe
+            release/latest.yml
+            release/checksums-win.txt
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (AppImage & DEB · x64)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools desktop-file-utils
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare environment file
+        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+
+      - name: Build frontend & desktop
+        run: npm run build:desktop
+
+      - name: Package Linux Packages
+        run: |
+          npx electron-builder --linux AppImage deb --publish never
+
+      - name: Generate Linux Checksums
+        run: |
+          cd release
+          sha256sum *.AppImage *.deb > checksums-linux.txt 2>/dev/null || true
+          cat checksums-linux.txt || true
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: anvil-linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/latest-linux.yml
+            release/checksums-linux.txt
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-mac, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+
+      - name: Assemble Release Assets & Consolidate Checksums
+        run: |
+          mkdir -p release-assets
+          find dist-release -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "latest*.yml" \) -exec cp {} release-assets/ \;
+          
+          # Aggregate checksums
+          cd release-assets
+          sha256sum *.dmg *.zip *.exe *.AppImage *.deb 2>/dev/null > SHA256SUMS.txt || true
+          echo "=== RELEASE ARTIFACTS ==="
+          ls -lh
+          echo "=== SHA256 CHECKSUMS ==="
+          cat SHA256SUMS.txt
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.dmg
+            release-assets/*.zip
+            release-assets/*.exe
+            release-assets/*.AppImage
+            release-assets/*.deb
+            release-assets/latest*.yml
+            release-assets/SHA256SUMS.txt
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

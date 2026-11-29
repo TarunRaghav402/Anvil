@@ -1,5 +1,5 @@
 import { auth } from "../config/firebase";
-import type { ProjectRole } from "../../../appConfig";
+import type { ProjectRole, ProjectTemplate } from "../../../appConfig";
 import type {
   AnvilComment,
   AnvilProject,
@@ -8,45 +8,140 @@ import type {
   AnvilSession,
   AnvilSessionMember,
   AnvilUser,
+  AnvilWorkspace,
+  AnvilWorkspaceMember,
+  DriveRevision,
+  GitPullResult,
+  GitStatusResult,
+  GoogleDriveStatus,
   OnlinePresenceEntry,
 } from "../types/anvil";
 
-export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+declare global {
+  interface Window {
+    anvilDesktop?: {
+      isDesktop?: boolean;
+      platform?: string;
+      getApiUrl?: () => string;
+      getWsUrl?: () => string;
+      localAgent?: any;
+      updates?: any;
+      window?: any;
+    };
+  }
+}
+
+export const API_BASE = (
+  (typeof window !== "undefined" && window.anvilDesktop?.getApiUrl?.()) ||
+  import.meta.env.VITE_API_URL ||
+  ""
+).replace(/\/+$/, "");
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
 }
 
 export function getWsBaseUrl(): string {
+  if (typeof window !== "undefined" && window.anvilDesktop?.getWsUrl?.()) {
+    return `${window.anvilDesktop.getWsUrl().replace(/\/+$/, "")}/yjs`;
+  }
   if (import.meta.env.VITE_WS_URL) {
     return `${String(import.meta.env.VITE_WS_URL).replace(/\/+$/, "")}/yjs`;
   }
-  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${window.location.host}/yjs`;
+  if (typeof window !== "undefined" && window.location.protocol.startsWith("http")) {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${window.location.host}/yjs`;
+  }
+  return "ws://127.0.0.1:4001/yjs";
 }
 
-export async function getIdToken(forceRefresh = false): Promise<string> {
+export async function getIdToken(forceRefresh = false, timeoutMs = 10_000): Promise<string> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("You are not signed in.");
   }
-  return user.getIdToken(forceRefresh);
+  if (!timeoutMs || timeoutMs <= 0) {
+    return user.getIdToken(forceRefresh);
+  }
+  let timerId: number | undefined;
+  try {
+    return await Promise.race([
+      user.getIdToken(forceRefresh),
+      new Promise<never>((_, reject) => {
+        timerId = window.setTimeout(() => {
+          reject(
+            Object.assign(new Error("Timed out waiting for Firebase authentication token."), {
+              isTimeout: true,
+            })
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+  }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, authRequired = true): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  authRequired = true,
+  timeoutMs = 15_000
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (authRequired) {
-    const token = await getIdToken();
+    const token = await getIdToken(false, timeoutMs);
     headers.set("Authorization", `Bearer ${token}`);
   }
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(apiUrl(path), {
-    ...init,
-    headers,
-  });
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  let timedOut = false;
+  const timerId =
+    timeoutMs > 0
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : undefined;
+
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw Object.assign(
+        new Error("Timed out connecting to the Anvil server. Ensure the backend is running."),
+        { isTimeout: true }
+      );
+    }
+    throw err;
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -152,8 +247,84 @@ export const api = {
     });
   },
 
-  getMe(): Promise<{ uid: string; email: string; emailVerified: boolean; user: AnvilUser | null }> {
-    return request("/api/auth/me");
+  getMe(timeoutMs = 5000): Promise<{ uid: string; email: string; emailVerified: boolean; user: AnvilUser | null }> {
+    return request("/api/auth/me", {}, true, timeoutMs);
+  },
+
+  getGoogleDriveStatus(): Promise<GoogleDriveStatus> {
+    return request("/api/google-drive/status");
+  },
+
+  getGoogleDriveConnectUrl(): Promise<{ authorizeUrl: string }> {
+    return request("/api/google-drive/oauth/connect-url", { method: "POST" });
+  },
+
+  disconnectGoogleDrive(): Promise<{ disconnected: boolean }> {
+    return request("/api/google-drive/oauth/disconnect", { method: "POST" });
+  },
+
+  listWorkspaces(): Promise<{ workspaces: AnvilWorkspace[] }> {
+    return request("/api/workspaces");
+  },
+
+  createWorkspace(name: string): Promise<{ workspace: AnvilWorkspace; projects: AnvilProject[] }> {
+    return request("/api/workspaces", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  getWorkspaceOverview(workspaceId: string): Promise<{
+    workspace: AnvilWorkspace;
+    isOwner: boolean;
+    role: string;
+    members: AnvilWorkspaceMember[];
+    projects: AnvilProject[];
+  }> {
+    return request(`/api/workspaces/${workspaceId}`);
+  },
+
+  renameWorkspace(workspaceId: string, name: string): Promise<{ workspace: AnvilWorkspace }> {
+    return request(`/api/workspaces/${workspaceId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  deleteWorkspace(workspaceId: string): Promise<{ deleted: boolean; driveContentsPreserved: boolean }> {
+    return request(`/api/workspaces/${workspaceId}`, { method: "DELETE" });
+  },
+
+  addWorkspaceMember(
+    workspaceId: string,
+    identifier: string,
+    role: "editor" | "viewer" = "editor"
+  ): Promise<{ members: AnvilWorkspaceMember[] }> {
+    return request(`/api/workspaces/${workspaceId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ identifier, role }),
+    });
+  },
+
+  removeWorkspaceMember(workspaceId: string, userId: string): Promise<{ removed: boolean }> {
+    return request(`/api/workspaces/${workspaceId}/members/${userId}`, {
+      method: "DELETE",
+    });
+  },
+
+  createProjectInWorkspace(
+    workspaceId: string,
+    input: {
+      name: string;
+      defaultBranch?: string;
+      entryFile?: string;
+      template?: ProjectTemplate;
+    }
+  ): Promise<{ project: AnvilProject }> {
+    return request(`/api/workspaces/${workspaceId}/projects`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 
   listProjects(): Promise<{ projects: AnvilProject[] }> {
@@ -162,9 +333,10 @@ export const api = {
 
   createProject(input: {
     name: string;
+    workspaceId: string;
     defaultBranch?: string;
     entryFile?: string;
-    template?: "canvas-game" | "blank";
+    template?: ProjectTemplate;
   }): Promise<{ project: AnvilProject }> {
     return request("/api/projects", {
       method: "POST",
@@ -175,6 +347,8 @@ export const api = {
   getProjectOverview(projectId: string): Promise<{
     project: AnvilProject;
     isOwner: boolean;
+    workspace?: AnvilWorkspace | null;
+    workspaceRole?: string | null;
     members: AnvilProjectMember[];
     activeSession: AnvilSession | null;
     sessionMembers: AnvilSessionMember[];
@@ -258,7 +432,7 @@ export const api = {
     return request(`/api/projects/${projectId}/nodes/upload`, {
       method: "POST",
       body: form,
-    });
+    }, true, 120_000);
   },
 
   getNodeTextContent(
@@ -280,8 +454,45 @@ export const api = {
     return URL.createObjectURL(blob);
   },
 
-  forceSync(projectId: string): Promise<{ synced: boolean; timestamp: number }> {
-    return request(`/api/projects/${projectId}/sync`, { method: "POST" });
+  forceSync(
+    projectId: string,
+    input?: { nodeId?: string; forceOverwrite?: boolean }
+  ): Promise<{
+    synced: boolean;
+    driveSyncedCount?: number;
+    conflicts?: Array<{ nodeId: string; name: string; error: string }>;
+    timestamp: number;
+  }> {
+    return request(`/api/projects/${projectId}/sync`, {
+      method: "POST",
+      body: input ? JSON.stringify(input) : undefined,
+    });
+  },
+
+  syncProjectDrive(
+    projectId: string,
+    resolution?: "push_local" | "pull_remote"
+  ): Promise<{
+    uploaded: number;
+    imported: number;
+    conflicts: Array<{ nodeId: string; path: string; reason: string }>;
+  }> {
+    return request(
+      `/api/projects/${projectId}/drive/sync`,
+      {
+        method: "POST",
+        body: resolution ? JSON.stringify({ resolution }) : undefined,
+      },
+      true,
+      120_000
+    );
+  },
+
+  getNodeRevisions(
+    projectId: string,
+    nodeId: string
+  ): Promise<{ linkedToDrive: boolean; googleDriveFileId?: string; revisions: DriveRevision[] }> {
+    return request(`/api/projects/${projectId}/nodes/${nodeId}/revisions`);
   },
 
   issuePreviewToken(projectId: string): Promise<{ token: string }> {
@@ -376,6 +587,36 @@ export const api = {
     });
   },
 
+  getGitStatus(
+    projectId: string,
+    input?: { originUrl?: string; branch?: string; pat?: string }
+  ): Promise<GitStatusResult> {
+    return request(
+      `/api/projects/${projectId}/git/status`,
+      {
+        method: "POST",
+        body: JSON.stringify(input ?? {}),
+      },
+      true,
+      60_000
+    );
+  },
+
+  pullFromGit(
+    projectId: string,
+    input?: { originUrl?: string; branch?: string; pat?: string }
+  ): Promise<GitPullResult> {
+    return request(
+      `/api/projects/${projectId}/git/pull`,
+      {
+        method: "POST",
+        body: JSON.stringify(input ?? {}),
+      },
+      true,
+      120_000
+    );
+  },
+
   commitAndPush(
     projectId: string,
     input: {
@@ -394,6 +635,6 @@ export const api = {
     return request(`/api/projects/${projectId}/git/commit-push`, {
       method: "POST",
       body: JSON.stringify(input),
-    });
+    }, true, 120_000);
   },
 };

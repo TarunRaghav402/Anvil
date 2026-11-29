@@ -41,7 +41,7 @@ interface ManagedDoc {
   destroyed: boolean;
 }
 
-export type PreviewReloadCallback = (projectId: string, nodeId: string) => void;
+export type PreviewReloadCallback = (projectId: string, nodeId: string, savedText?: string) => void;
 
 export class YjsCollaborationServer {
   private wss: WebSocketServer;
@@ -331,7 +331,7 @@ export class YjsCollaborationServer {
     }, env.YJS_SAVE_DEBOUNCE_MS);
   }
 
-  async flushDoc(managed: ManagedDoc): Promise<void> {
+  async flushDoc(managed: ManagedDoc): Promise<boolean> {
     if (managed.saveTimer) {
       clearTimeout(managed.saveTimer);
       managed.saveTimer = null;
@@ -339,7 +339,7 @@ export class YjsCollaborationServer {
     if (managed.savingPromise) {
       await managed.savingPromise;
     }
-    if (!managed.dirty) return;
+    if (!managed.dirty) return false;
 
     const text = managed.doc.getText("monaco").toString();
     managed.dirty = false;
@@ -347,7 +347,7 @@ export class YjsCollaborationServer {
     const saveTask = (async () => {
       try {
         await db.updateProjectNodeContent(managed.nodeId, text);
-        this.onDocSaved?.(managed.projectId, managed.nodeId);
+        this.onDocSaved?.(managed.projectId, managed.nodeId, text);
       } catch (err) {
         // Restore dirty flag if persistence failed so next flush retries
         managed.dirty = true;
@@ -359,12 +359,16 @@ export class YjsCollaborationServer {
 
     managed.savingPromise = saveTask;
     await saveTask;
+    return !managed.dirty;
   }
 
-  async flushProjectDocs(projectId: string): Promise<void> {
+  async flushProjectDocs(projectId: string): Promise<string[]> {
     const canonProj = canonicalUuid(projectId);
     const targets = Array.from(this.docs.values()).filter((d) => canonicalUuid(d.projectId) === canonProj);
-    await Promise.all(targets.map((d) => this.flushDoc(d)));
+    const results = await Promise.all(
+      targets.map(async (d) => ((await this.flushDoc(d)) ? d.nodeId : null))
+    );
+    return results.filter((id): id is string => Boolean(id));
   }
 
   async flushNodeDoc(projectId: string, nodeId: string): Promise<void> {
@@ -380,6 +384,19 @@ export class YjsCollaborationServer {
       return managed.doc.getText("monaco").toString();
     }
     return fallback ?? "";
+  }
+
+  replaceNodeText(projectId: string, nodeId: string, nextText: string): boolean {
+    const managed = this.docs.get(`${canonicalUuid(projectId)}:${canonicalUuid(nodeId)}`);
+    if (!managed || managed.destroyed) return false;
+    const yText = managed.doc.getText("monaco");
+    const curr = yText.toString();
+    if (curr === nextText) return true;
+    managed.doc.transact(() => {
+      yText.delete(0, curr.length);
+      yText.insert(0, nextText);
+    }, "terminal-sync");
+    return true;
   }
 
   async dropNodeDoc(projectId: string, nodeId: string): Promise<void> {

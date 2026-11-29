@@ -1,13 +1,29 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
-import mime from "mime-types";
 import multer from "multer";
 import { z } from "zod";
+import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_META } from "../../../appConfig.js";
 import { env } from "../config/env.js";
-import { requireProjectMember, requireProjectOwner } from "../middleware/accessControl.js";
+import {
+  assertWorkspaceAccess,
+  requireProjectMember,
+  requireProjectOwner,
+} from "../middleware/accessControl.js";
 import { db, newUuid, sameUuid } from "../services/db.js";
+import {
+  syncExplicitNodeCreateToDrive,
+  syncExplicitNodeDeletesToDrive,
+  syncExplicitNodeRenameOrMoveToDrive,
+  syncSavedTextNodeToDrive,
+  synchronizeProjectWithWorkspaceDrive,
+} from "../services/driveNodeSync.js";
 import type { GitService } from "../services/gitService.js";
 import { GitValidationError, validateGitBranchName } from "../services/gitService.js";
+import {
+  GoogleDriveError,
+  googleDriveService,
+  type GoogleDriveService,
+} from "../services/googleDriveService.js";
 import { issuePreviewToken } from "../services/previewTokens.js";
 import {
   assertValidAndUniqueSiblingName,
@@ -16,81 +32,23 @@ import {
   isDescendantNode,
 } from "../services/projectTree.js";
 import type { SessionManager } from "../services/sessionManager.js";
-import { createCanvasStarterFiles } from "../services/starterTemplate.js";
+import { createStarterFilesForTemplate } from "../services/starterTemplate.js";
 import { downloadAssetBuffer, uploadAssetBuffer } from "../services/storageService.js";
 import type { YjsCollaborationServer } from "../services/yjsServer.js";
 import { streamProjectZip } from "../services/zipExport.js";
 import { normalizeNodeName, sanitizeProjectRelativePath } from "../utils/filenames.js";
+import { classifyUploadedFile, resolveMimeType } from "../utils/fileTypes.js";
 
 const uuidSchema = z
   .string()
   .trim()
   .regex(/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i, "Invalid UUID.");
 
-const TEXT_EXTENSIONS = new Set([
-  ".html",
-  ".htm",
-  ".css",
-  ".scss",
-  ".js",
-  ".mjs",
-  ".cjs",
-  ".jsx",
-  ".ts",
-  ".tsx",
-  ".json",
-  ".md",
-  ".txt",
-  ".xml",
-  ".yaml",
-  ".yml",
-  ".csv",
-  ".glsl",
-  ".vert",
-  ".frag",
-  ".gitattributes",
-  ".gitignore",
-]);
-
-const BINARY_ASSET_EXTENSIONS = new Set([
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".gif",
-  ".webp",
-  ".svg",
-  ".ico",
-  ".wav",
-  ".mp3",
-  ".ogg",
-  ".woff",
-  ".woff2",
-  ".ttf",
-  ".otf",
-]);
-
-function getLowerExtension(filename: string): string {
-  const idx = filename.lastIndexOf(".");
-  return idx >= 0 ? filename.slice(idx).toLowerCase() : "";
-}
-
-function resolveMimeType(filename: string, providedMime?: string): string {
-  const ext = getLowerExtension(filename);
-  if (ext === ".svg") return "image/svg+xml";
-  if (ext === ".js" || ext === ".mjs") return "application/javascript";
-  if (ext === ".ts" || ext === ".tsx") return "application/typescript";
-  if (ext === ".woff2") return "font/woff2";
-  if (ext === ".woff") return "font/woff";
-  const lookedUp = mime.lookup(filename);
-  if (typeof lookedUp === "string") return lookedUp;
-  if (providedMime && providedMime !== "application/octet-stream") return providedMime;
-  return "text/plain";
-}
-
 export function createProjectsRouter(
   yjs: YjsCollaborationServer,
   sessions: SessionManager,
-  gitService: GitService
+  gitService: GitService,
+  driveService: GoogleDriveService = googleDriveService
 ): Router {
   const router = Router();
 
@@ -110,10 +68,42 @@ export function createProjectsRouter(
     message: { error: "Too many Git push requests. Please wait a minute." },
   });
 
-  // List projects for authenticated verified user
+  function requireProjectEditor(req: Request, res: Response, next: NextFunction): void {
+    if (req.projectAccess?.workspaceAccess?.role === "viewer") {
+      res.status(403).json({ error: "Workspace viewers have read-only access." });
+      return;
+    }
+    next();
+  }
+
+  // List projects for authenticated verified user (direct memberships + workspace memberships)
   router.get("/", async (req, res, next) => {
     try {
-      const projects = await db.listProjectsForUser(req.dbUser!.id);
+      const userId = req.dbUser!.id;
+      const [directProjects, workspaces] = await Promise.all([
+        db.listProjectsForUser(userId),
+        db.listWorkspacesForUser(userId),
+      ]);
+
+      const merged = new Map<string, (typeof directProjects)[number] & { workspaceRole?: string | null }>();
+      for (const p of directProjects) {
+        merged.set(p.id.replace(/-/g, "").toLowerCase(), p);
+      }
+
+      for (const ws of workspaces) {
+        const wsProjects = await db.listProjectsByWorkspace(ws.id);
+        for (const p of wsProjects) {
+          const key = p.id.replace(/-/g, "").toLowerCase();
+          const existing = merged.get(key);
+          merged.set(key, {
+            ...p,
+            permanent: existing?.permanent ?? true,
+            workspaceRole: ws.role,
+          });
+        }
+      }
+
+      const projects = Array.from(merged.values());
       const enriched = await Promise.all(
         projects.map(async (p) => {
           const activeSession = await db.getActiveSessionForProject(p.id);
@@ -126,14 +116,15 @@ export function createProjectsRouter(
     }
   });
 
-  // Create a new cloud project
+  // Create a project linked to a Drive-backed workspace (never creates extra Drive folders or auto-uploads files)
   router.post("/", async (req, res, next) => {
     try {
       const schema = z.object({
         name: z.string().trim().min(1, "Project name is required.").max(100),
+        workspaceId: uuidSchema,
         defaultBranch: z.string().trim().min(1).max(100).default("main"),
-        entryFile: z.string().trim().min(1).max(200).default("index.html"),
-        template: z.enum(["canvas-game", "blank"]).default("canvas-game"),
+        entryFile: z.string().trim().min(1).max(200).optional(),
+        template: z.enum(PROJECT_TEMPLATES).default("canvas-game"),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
@@ -141,16 +132,36 @@ export function createProjectsRouter(
         return;
       }
 
+      const workspaceId = parsed.data.workspaceId;
+      const wsAccess = await assertWorkspaceAccess(workspaceId, req.dbUser!.id);
+      if (!wsAccess) {
+        res.status(404).json({ error: "Workspace not found or access denied." });
+        return;
+      }
+      if (wsAccess.role === "viewer") {
+        res.status(403).json({ error: "Workspace viewers cannot create projects." });
+        return;
+      }
+      if (!wsAccess.workspace.googleDriveFolderId) {
+        res.status(400).json({ error: "Selected workspace is not linked to a Google Drive folder." });
+        return;
+      }
+
+      const projectName = normalizeNodeName(parsed.data.name);
       const defaultBranch = validateGitBranchName(parsed.data.defaultBranch);
-      const entryFile = sanitizeProjectRelativePath(parsed.data.entryFile);
+      const entryFile = sanitizeProjectRelativePath(
+        parsed.data.entryFile ?? PROJECT_TEMPLATE_META[parsed.data.template].defaultEntryFile
+      );
 
       const projectId = newUuid();
       await db.createProject({
         id: projectId,
         ownerId: req.dbUser!.id,
-        name: normalizeNodeName(parsed.data.name),
+        workspaceId,
+        name: projectName,
         defaultBranch,
         entryFile,
+        googleDriveFolderId: null,
       });
 
       await db.upsertProjectMember({
@@ -160,9 +171,7 @@ export function createProjectsRouter(
         permanent: true,
       });
 
-      if (parsed.data.template === "canvas-game") {
-        await createCanvasStarterFiles(projectId, parsed.data.name);
-      }
+      await createStarterFilesForTemplate(projectId, projectName, parsed.data.template);
 
       const project = await db.getProjectById(projectId);
       res.status(201).json({ project });
@@ -193,6 +202,8 @@ export function createProjectsRouter(
       res.json({
         project: req.projectAccess!.project,
         isOwner: req.projectAccess!.isOwner,
+        workspace: req.projectAccess!.workspaceAccess?.workspace ?? null,
+        workspaceRole: req.projectAccess!.workspaceAccess?.role ?? null,
         members,
         activeSession,
         sessionMembers,
@@ -205,7 +216,7 @@ export function createProjectsRouter(
   });
 
   // Update project settings (entry file, github origin, branch, or name for owner)
-  router.patch("/:projectId", requireProjectMember, async (req, res, next) => {
+  router.patch("/:projectId", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const schema = z.object({
         name: z.string().trim().min(1).max(100).optional(),
@@ -329,8 +340,8 @@ export function createProjectsRouter(
     }
   });
 
-  // Create folder or text file
-  router.post("/:projectId/nodes", requireProjectMember, async (req, res, next) => {
+  // Create folder or text file (explicit user action -> also creates in workspace Drive folder when connected)
+  router.post("/:projectId/nodes", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const projectId = req.params.projectId!;
       const schema = z.object({
@@ -382,6 +393,27 @@ export function createProjectsRouter(
         mimeType,
       });
 
+      const currentNodes = await db.listProjectNodes(projectId);
+      const createdRaw = currentNodes.find((n) => sameUuid(n.id, nodeId));
+      if (createdRaw) {
+        try {
+          await syncExplicitNodeCreateToDrive({
+            project: req.projectAccess!.project,
+            nodes: currentNodes,
+            node: createdRaw,
+            content: parsed.data.nodeType === "text_file" ? parsed.data.contentText ?? "" : null,
+            driveService,
+          });
+        } catch (driveErr) {
+          await db.deleteProjectNode(nodeId).catch(() => undefined);
+          if (driveErr instanceof GoogleDriveError) {
+            res.status(driveErr.statusCode).json({ error: driveErr.message });
+            return;
+          }
+          throw driveErr;
+        }
+      }
+
       sessions.emitTreeUpdated(projectId);
       if (parsed.data.nodeType === "text_file") {
         sessions.schedulePreviewReload(projectId, "node-created");
@@ -391,12 +423,16 @@ export function createProjectsRouter(
       const created = updatedNodes.find((n) => sameUuid(n.id, nodeId));
       res.status(201).json({ node: created });
     } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
       next(err);
     }
   });
 
   // Rename or move node
-  router.patch("/:projectId/nodes/:nodeId", requireProjectMember, async (req, res, next) => {
+  router.patch("/:projectId/nodes/:nodeId", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const projectId = req.params.projectId!;
       const nodeId = req.params.nodeId!;
@@ -448,6 +484,15 @@ export function createProjectsRouter(
         return;
       }
 
+      await syncExplicitNodeRenameOrMoveToDrive({
+        project: req.projectAccess!.project,
+        nodes,
+        target,
+        nextParentId,
+        nextName: nameCheck.normalizedName,
+        driveService,
+      });
+
       await db.updateProjectNodeMeta({
         id: target.id,
         projectId,
@@ -462,12 +507,16 @@ export function createProjectsRouter(
       const updated = updatedNodes.find((n) => sameUuid(n.id, target.id));
       res.json({ node: updated });
     } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
       next(err);
     }
   });
 
   // Delete file or folder recursively
-  router.delete("/:projectId/nodes/:nodeId", requireProjectMember, async (req, res, next) => {
+  router.delete("/:projectId/nodes/:nodeId", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const projectId = req.params.projectId!;
       const nodeId = req.params.nodeId!;
@@ -488,12 +537,18 @@ export function createProjectsRouter(
         }
       });
 
+      await syncExplicitNodeDeletesToDrive(deleted, driveService);
+
       sessions.emitTreeUpdated(projectId);
       sessions.emitCommentsUpdated(projectId);
       sessions.schedulePreviewReload(projectId, "node-deleted");
 
       res.json({ deletedIds: deleted.map((d) => d.id) });
     } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
       next(err);
     }
   });
@@ -502,6 +557,7 @@ export function createProjectsRouter(
   router.post(
     "/:projectId/nodes/upload",
     requireProjectMember,
+    requireProjectEditor,
     upload.array("files", 20),
     async (req, res, next) => {
       try {
@@ -533,16 +589,14 @@ export function createProjectsRouter(
         for (const file of files) {
           // Strip any directory prefix sent by browser upload and validate filename
           const rawBaseName = file.originalname.replace(/\\/g, "/").split("/").pop() ?? file.originalname;
-          const ext = getLowerExtension(rawBaseName);
+          const classification = classifyUploadedFile(rawBaseName, file.buffer);
 
-          if (!BINARY_ASSET_EXTENSIONS.has(ext) && !TEXT_EXTENSIONS.has(ext)) {
-            res.status(400).json({
-              error: `Unsupported file type "${ext || rawBaseName}". Allowed: PNG, SVG, JSON, WAV, MP3, fonts, and web code files.`,
-            });
+          if (!classification.allowed) {
+            res.status(400).json({ error: classification.reason });
             return;
           }
 
-          const isText = TEXT_EXTENSIONS.has(ext) && ext !== ".svg";
+          const isText = classification.kind === "text_file";
           const existingSameParent = nodes.find(
             (n) =>
               (parentIdRaw === null ? n.parentId === null : sameUuid(n.parentId, parentIdRaw)) &&
@@ -571,14 +625,40 @@ export function createProjectsRouter(
             }
 
             if (isText) {
+              const uploadedText = file.buffer.toString("utf8");
               await yjs.dropNodeDoc(projectId, existingSameParent.id);
-              await db.updateProjectNodeContent(existingSameParent.id, file.buffer.toString("utf8"));
+              await db.updateProjectNodeContent(existingSameParent.id, uploadedText);
+              if (existingSameParent.googleDriveFileId) {
+                await syncSavedTextNodeToDrive({
+                  projectId,
+                  nodeId: existingSameParent.id,
+                  contentText: uploadedText,
+                  forceOverwrite: true,
+                  driveService,
+                });
+              } else {
+                await syncExplicitNodeCreateToDrive({
+                  project: req.projectAccess!.project,
+                  nodes,
+                  node: existingSameParent,
+                  content: uploadedText,
+                  driveService,
+                });
+              }
             } else {
               const mimeType = resolveMimeType(existingSameParent.name, file.mimetype);
               const storagePath = `projects/${projectId}/assets/${existingSameParent.id}/${existingSameParent.name}`;
               await uploadAssetBuffer(storagePath, file.buffer, mimeType);
               await db.updateProjectNodeAsset(existingSameParent.id, storagePath, mimeType);
+              await syncExplicitNodeCreateToDrive({
+                project: req.projectAccess!.project,
+                nodes,
+                node: { ...existingSameParent, storagePath, mimeType },
+                content: file.buffer,
+                driveService,
+              });
             }
+            nodes = await db.listProjectNodes(projectId);
             createdOrUpdatedIds.push(existingSameParent.id);
             continue;
           }
@@ -593,13 +673,14 @@ export function createProjectsRouter(
           const mimeType = resolveMimeType(check.normalizedName, file.mimetype);
 
           if (isText) {
+            const uploadedText = file.buffer.toString("utf8");
             await db.createProjectNode({
               id: nodeId,
               projectId,
               parentId: parentIdRaw,
               name: check.normalizedName,
               nodeType: "text_file",
-              contentText: file.buffer.toString("utf8"),
+              contentText: uploadedText,
               storagePath: null,
               mimeType,
             });
@@ -618,8 +699,29 @@ export function createProjectsRouter(
             });
           }
 
-          createdOrUpdatedIds.push(nodeId);
           nodes = await db.listProjectNodes(projectId);
+          const createdUploaded = nodes.find((n) => sameUuid(n.id, nodeId));
+          if (createdUploaded) {
+            try {
+              await syncExplicitNodeCreateToDrive({
+                project: req.projectAccess!.project,
+                nodes,
+                node: createdUploaded,
+                content: isText ? file.buffer.toString("utf8") : file.buffer,
+                driveService,
+              });
+              nodes = await db.listProjectNodes(projectId);
+            } catch (driveErr) {
+              await db.deleteProjectNode(nodeId).catch(() => undefined);
+              if (driveErr instanceof GoogleDriveError) {
+                res.status(driveErr.statusCode).json({ error: driveErr.message });
+                return;
+              }
+              throw driveErr;
+            }
+          }
+
+          createdOrUpdatedIds.push(nodeId);
         }
 
         sessions.emitTreeUpdated(projectId);
@@ -630,6 +732,10 @@ export function createProjectsRouter(
           uploaded: latestNodes.filter((n) => createdOrUpdatedIds.some((id) => sameUuid(id, n.id))),
         });
       } catch (err) {
+        if (err instanceof GoogleDriveError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
         next(err);
       }
     }
@@ -677,14 +783,138 @@ export function createProjectsRouter(
     }
   });
 
-  // Force sync (Ctrl/Cmd+S) flushes Yjs docs to SQL and triggers preview refresh
-  router.post("/:projectId/sync", requireProjectMember, async (req, res, next) => {
+  // Force sync (Ctrl/Cmd+S) flushes Yjs docs to SQL, updates Drive-tracked files, and triggers preview refresh
+  router.post("/:projectId/sync", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const projectId = req.params.projectId!;
-      await yjs.flushProjectDocs(projectId);
+      const bodySchema = z.object({
+        nodeId: uuidSchema.optional(),
+        forceOverwrite: z.boolean().optional(),
+      });
+      const parsed = bodySchema.safeParse(req.body ?? {});
+      const targetNodeId = parsed.success ? parsed.data.nodeId : undefined;
+      const forceOverwrite = parsed.success ? parsed.data.forceOverwrite : false;
+
+      const flushedNodeIds = await yjs.flushProjectDocs(projectId);
+      const flushedSet = new Set(flushedNodeIds.map((id) => id.replace(/-/g, "").toLowerCase()));
+
+      const allNodes = await db.listProjectNodes(projectId);
+      const targetTextNodes = allNodes.filter((n) => {
+        if (n.nodeType !== "text_file") return false;
+        const isFlushed = flushedSet.has(n.id.replace(/-/g, "").toLowerCase());
+        if (targetNodeId) {
+          return sameUuid(n.id, targetNodeId) || isFlushed;
+        }
+        return true;
+      });
+
+      let driveSyncedCount = 0;
+      let treeCreatedInDrive = false;
+      const conflicts: Array<{ nodeId: string; name: string; error: string }> = [];
+      for (const node of targetTextNodes) {
+        const liveContent = yjs.getLiveText(projectId, node.id, node.contentText);
+        const syncRes = await syncSavedTextNodeToDrive({
+          projectId,
+          nodeId: node.id,
+          contentText: liveContent,
+          forceOverwrite,
+          driveService,
+        });
+        if (syncRes.synced) {
+          driveSyncedCount += 1;
+          if (syncRes.created) {
+            treeCreatedInDrive = true;
+          }
+        } else if (syncRes.conflict) {
+          conflicts.push({
+            nodeId: node.id,
+            name: node.name,
+            error: syncRes.error ?? "Google Drive file was modified externally.",
+          });
+        }
+      }
+
+      if (treeCreatedInDrive) {
+        sessions.emitTreeUpdated(projectId);
+      }
       sessions.schedulePreviewReload(projectId, "manual-save");
-      res.json({ synced: true, timestamp: Date.now() });
+      res.json({
+        synced: conflicts.length === 0,
+        driveSyncedCount,
+        conflicts,
+        timestamp: Date.now(),
+      });
     } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      next(err);
+    }
+  });
+
+  // Bidirectional sync between this project and its workspace Google Drive root folder
+  router.post("/:projectId/drive/sync", requireProjectMember, requireProjectEditor, async (req, res, next) => {
+    try {
+      const projectId = req.params.projectId!;
+      const bodySchema = z.object({
+        resolution: z.enum(["push_local", "pull_remote"]).optional(),
+      });
+      const parsed = bodySchema.safeParse(req.body ?? {});
+      const resolution = parsed.success ? parsed.data.resolution : undefined;
+
+      await yjs.flushProjectDocs(projectId);
+      const result = await synchronizeProjectWithWorkspaceDrive({
+        project: req.projectAccess!.project,
+        getLiveText: (pid, nid, fallback) => yjs.getLiveText(pid, nid, fallback),
+        driveService,
+        resolution,
+        onRemoteTextUpdated: async (nodeId, newText) => {
+          yjs.replaceNodeText(projectId, nodeId, newText);
+          await yjs.flushNodeDoc(projectId, nodeId);
+        },
+      });
+      if (result.imported > 0 || result.uploaded > 0) {
+        sessions.emitTreeUpdated(projectId);
+      }
+      if (result.imported > 0) {
+        sessions.schedulePreviewReload(projectId, "drive-sync");
+      }
+      res.json(result);
+    } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      next(err);
+    }
+  });
+
+  // List Google Drive version/revision history for a synced file
+  router.get("/:projectId/nodes/:nodeId/revisions", requireProjectMember, async (req, res, next) => {
+    try {
+      const projectId = req.params.projectId!;
+      const nodeId = req.params.nodeId!;
+      if (!uuidSchema.safeParse(nodeId).success) {
+        res.status(400).json({ error: "Invalid node ID." });
+        return;
+      }
+      const node = await db.getProjectNodeById(nodeId);
+      if (!node || !sameUuid(node.projectId, projectId)) {
+        res.status(404).json({ error: "File not found." });
+        return;
+      }
+      if (!node.googleDriveFileId) {
+        res.json({ linkedToDrive: false, revisions: [] });
+        return;
+      }
+      const revisions = await driveService.listFileRevisions(node.googleDriveFileId);
+      res.json({ linkedToDrive: true, googleDriveFileId: node.googleDriveFileId, revisions });
+    } catch (err) {
+      if (err instanceof GoogleDriveError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
       next(err);
     }
   });
@@ -707,11 +937,96 @@ export function createProjectsRouter(
     }
   });
 
-  // One-click GitHub Commit & Push (any project member)
+  // Check remote Git repository status vs current project snapshot
+  router.post("/:projectId/git/status", gitPushLimiter, requireProjectMember, async (req, res, next) => {
+    try {
+      const schema = z.object({
+        originUrl: z.string().min(1).optional(),
+        branch: z.string().min(1).optional(),
+        pat: z.string().optional(),
+      });
+      const parsed = schema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid Git status request." });
+        return;
+      }
+      const originUrl = parsed.data.originUrl ?? req.projectAccess!.project.githubOriginUrl;
+      const branch = parsed.data.branch ?? req.projectAccess!.project.defaultBranch ?? "main";
+      if (!originUrl) {
+        res.status(400).json({ error: "GitHub Origin URL is required." });
+        return;
+      }
+
+      const result = await gitService.getStatus({
+        projectId: req.params.projectId!,
+        originUrl,
+        branch,
+        pat: parsed.data.pat,
+      });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof GitValidationError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      next(err);
+    }
+  });
+
+  // Pull latest commits from remote GitHub branch into Anvil (+ Drive when linked)
+  router.post(
+    "/:projectId/git/pull",
+    gitPushLimiter,
+    requireProjectMember,
+    requireProjectEditor,
+    async (req, res, next) => {
+      try {
+        const schema = z.object({
+          originUrl: z.string().min(1).optional(),
+          branch: z.string().min(1).optional(),
+          pat: z.string().optional(),
+        });
+        const parsed = schema.safeParse(req.body ?? {});
+        if (!parsed.success) {
+          res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid Git pull request." });
+          return;
+        }
+        const originUrl = parsed.data.originUrl ?? req.projectAccess!.project.githubOriginUrl;
+        const branch = parsed.data.branch ?? req.projectAccess!.project.defaultBranch ?? "main";
+        if (!originUrl) {
+          res.status(400).json({ error: "GitHub Origin URL is required." });
+          return;
+        }
+
+        const result = await gitService.enqueuePullFromRemote({
+          projectId: req.params.projectId!,
+          user: req.dbUser!,
+          originUrl,
+          branch,
+          pat: parsed.data.pat,
+          driveService,
+        });
+        res.json(result);
+      } catch (err) {
+        if (err instanceof GitValidationError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        if (err instanceof GoogleDriveError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        next(err);
+      }
+    }
+  );
+
+  // One-click GitHub Commit & Push (authorized project editors/owners)
   router.post(
     "/:projectId/git/commit-push",
     gitPushLimiter,
     requireProjectMember,
+    requireProjectEditor,
     async (req, res, next) => {
       try {
         const schema = z.object({

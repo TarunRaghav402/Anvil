@@ -1,30 +1,49 @@
 # Normalize line endings across Windows, macOS, and Linux
 * text=auto
 
-# Keep shell scripts, Git hooks, and config files with LF endings
-*.sh text eol=lf
-.githooks/* text eol=lf
-*.mjs text eol=lf
+# Source code, templates, configuration, and documentation (enforce LF)
 *.ts text eol=lf
 *.tsx text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+*.toml text eol=lf
 *.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
 *.svg text eol=lf
+*.gql text eol=lf
+*.rules text eol=lf
+*.plist text eol=lf
+*.example text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.nvmrc text eol=lf
+.prettierignore text eol=lf
+.prettierrc text eol=lf
 
-# Windows scripts
+# Shell scripts and Git hooks (enforce LF)
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Windows batch and PowerShell scripts (enforce CRLF)
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 
-# Binary assets (do not alter line endings or diff as text)
+# Binary assets: images, audio, fonts, archives, installers, and compiled libraries
 *.png binary
 *.jpg binary
 *.jpeg binary
 *.gif binary
 *.webp binary
 *.ico binary
+*.icns binary
 *.wav binary
 *.mp3 binary
 *.ogg binary
@@ -32,5 +51,21 @@
 *.woff2 binary
 *.ttf binary
 *.otf binary
+*.eot binary
 *.zip binary
+*.7z binary
+*.tar.gz binary
+*.tgz binary
 *.pdf binary
+*.asar binary
+*.dmg binary
+*.exe binary
+*.msi binary
+*.AppImage binary
+*.deb binary
+*.blockmap binary
+*.node binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.wasm binary

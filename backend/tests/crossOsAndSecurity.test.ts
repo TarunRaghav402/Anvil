@@ -20,6 +20,7 @@ import {
 } from "../src/services/previewTokens.js";
 import { generateOtpCode, storeOtp, verifyOtp } from "../src/services/emailOtpService.js";
 import { resolveUserPlanTier } from "../../appConfig.js";
+import { classifyUploadedFile, resolveMimeType } from "../src/utils/fileTypes.js";
 
 test("Cross-OS filename validation rejects Windows reserved names and illegal characters", () => {
   for (const bad of [
@@ -178,4 +179,40 @@ test("resolveUserPlanTier permanently locks the 4 designated admin emails and ma
     resolveUserPlanTier({ email: "regular@example.com" }, "pro", { trustAdminTier: false }),
     "pro"
   );
+});
+
+test("classifyUploadedFile supports all programming languages while rejecting unsafe binaries", () => {
+  for (const codeFile of [
+    "main.py",
+    "Main.java",
+    "engine.cpp",
+    "Program.cs",
+    "server.go",
+    "lib.rs",
+    "app.rb",
+    "index.php",
+    "App.swift",
+    "Build.kt",
+    "script.sh",
+    "query.sql",
+    "Dockerfile",
+    "Makefile",
+    "player.gd",
+    "main.zig",
+  ]) {
+    const res = classifyUploadedFile(codeFile, Buffer.from("print('ok')\n", "utf8"));
+    assert.equal(res.allowed, true, `Expected ${codeFile} to be allowed`);
+    if (res.allowed) assert.equal(res.kind, "text_file");
+  }
+
+  const sprite = classifyUploadedFile("hero.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]));
+  assert.deepEqual(sprite, { allowed: true, kind: "binary_asset" });
+
+  for (const blocked of ["malware.exe", "bundle.zip", "archive.tar.gz", "module.pyc"]) {
+    const res = classifyUploadedFile(blocked, Buffer.from([0x00, 0x01]));
+    assert.equal(res.allowed, false, `Expected ${blocked} to be rejected`);
+  }
+
+  assert.equal(resolveMimeType("main.py"), "text/x-python");
+  assert.equal(resolveMimeType("lib.rs"), "text/x-rustsrc");
 });

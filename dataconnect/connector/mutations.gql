@@ -34,20 +34,108 @@ mutation UpdateUser(
   )
 }
 
-mutation CreateProject(
+mutation UpsertGoogleDriveConnection(
+  $id: String!
+  $connectedEmail: String
+  $scope: String!
+  $encryptedRefreshToken: String!
+  $connectedByUserId: String!
+  $updatedAt: Timestamp!
+) @auth(level: NO_ACCESS) {
+  googleDriveConnection_upsert(
+    data: {
+      id: $id
+      connectedEmail: $connectedEmail
+      scope: $scope
+      encryptedRefreshToken: $encryptedRefreshToken
+      connectedByUserId: $connectedByUserId
+      updatedAt: $updatedAt
+    }
+  )
+}
+
+mutation DeleteGoogleDriveConnection($id: String!) @auth(level: NO_ACCESS) {
+  googleDriveConnection_delete(id: $id)
+}
+
+mutation CreateWorkspace(
   $id: UUID!
   $ownerId: String!
   $name: String!
+  $googleDriveFolderId: String
+  $driveAccountEmail: String
+) @auth(level: NO_ACCESS) {
+  workspace_insert(
+    data: {
+      id: $id
+      ownerId: $ownerId
+      name: $name
+      googleDriveFolderId: $googleDriveFolderId
+      driveAccountEmail: $driveAccountEmail
+    }
+  )
+}
+
+mutation UpdateWorkspace(
+  $id: UUID!
+  $name: String
+  $googleDriveFolderId: String
+  $driveAccountEmail: String
+  $updatedAt: Timestamp!
+) @auth(level: NO_ACCESS) {
+  workspace_update(
+    id: $id
+    data: {
+      name: $name
+      googleDriveFolderId: $googleDriveFolderId
+      driveAccountEmail: $driveAccountEmail
+      updatedAt: $updatedAt
+    }
+  )
+}
+
+mutation DeleteWorkspace($id: UUID!) @auth(level: NO_ACCESS) {
+  workspace_delete(id: $id)
+}
+
+mutation UpsertWorkspaceMember(
+  $workspaceId: UUID!
+  $userId: String!
+  $addedBy: String!
+  $role: String!
+) @auth(level: NO_ACCESS) {
+  workspaceMember_upsert(
+    data: {
+      workspaceId: $workspaceId
+      userId: $userId
+      addedBy: $addedBy
+      role: $role
+    }
+  )
+}
+
+mutation DeleteWorkspaceMember($workspaceId: UUID!, $userId: String!) @auth(level: NO_ACCESS) {
+  workspaceMember_delete(key: { workspaceId: $workspaceId, userId: $userId })
+}
+
+mutation CreateProject(
+  $id: UUID!
+  $ownerId: String!
+  $workspaceId: UUID
+  $name: String!
   $defaultBranch: String!
   $entryFile: String!
+  $googleDriveFolderId: String
 ) @auth(level: NO_ACCESS) {
   project_insert(
     data: {
       id: $id
       ownerId: $ownerId
+      workspaceId: $workspaceId
       name: $name
       defaultBranch: $defaultBranch
       entryFile: $entryFile
+      googleDriveFolderId: $googleDriveFolderId
     }
   )
 }
@@ -56,6 +144,7 @@ mutation UpdateProjectSettings(
   $id: UUID!
   $name: String
   $githubOriginUrl: String
+  $googleDriveFolderId: String
   $defaultBranch: String
   $entryFile: String
   $updatedAt: Timestamp!
@@ -65,6 +154,7 @@ mutation UpdateProjectSettings(
     data: {
       name: $name
       githubOriginUrl: $githubOriginUrl
+      googleDriveFolderId: $googleDriveFolderId
       defaultBranch: $defaultBranch
       entryFile: $entryFile
       updatedAt: $updatedAt
@@ -165,6 +255,24 @@ mutation UpdateProjectNodeAsset(
     data: {
       storagePath: $storagePath
       mimeType: $mimeType
+      updatedAt: $updatedAt
+    }
+  )
+}
+
+mutation UpdateProjectNodeDriveMeta(
+  $id: UUID!
+  $googleDriveFileId: String
+  $driveModifiedTime: String
+  $syncStatus: String
+  $updatedAt: Timestamp!
+) @auth(level: NO_ACCESS) {
+  projectNode_update(
+    id: $id
+    data: {
+      googleDriveFileId: $googleDriveFileId
+      driveModifiedTime: $driveModifiedTime
+      syncStatus: $syncStatus
       updatedAt: $updatedAt
     }
   )

@@ -31,6 +31,17 @@ if (envFilePath) {
   dotenv.config();
 }
 
+const optionalTrimmedString = z
+  .string()
+  .optional()
+  .transform((val) => {
+    const trimmed = val?.trim();
+    return trimmed ? trimmed : undefined;
+  });
+
+const emptyToUndefined = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? undefined : typeof val === "string" ? val.trim() : val;
+
 const booleanStringSchema = z
   .enum(["true", "false"])
   .default("false")
@@ -86,8 +97,54 @@ const envSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     SMTP_FROM: z.string().optional(),
+
+    // Google Drive OAuth 2.0 integration (central personal Drive account)
+    GOOGLE_DRIVE_ENABLED: z.preprocess(
+      (val) => (typeof val === "string" ? val.trim().toLowerCase() || undefined : val),
+      z.enum(["auto", "true", "false"]).default("auto")
+    ),
+    GOOGLE_DRIVE_CLIENT_ID: optionalTrimmedString,
+    GOOGLE_DRIVE_CLIENT_SECRET: optionalTrimmedString,
+    GOOGLE_DRIVE_REDIRECT_URI: z.preprocess(
+      emptyToUndefined,
+      z.string().url("GOOGLE_DRIVE_REDIRECT_URI must be a valid URL").optional()
+    ),
+    GOOGLE_DRIVE_REFRESH_TOKEN: optionalTrimmedString,
+    GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY: optionalTrimmedString,
+    GOOGLE_DRIVE_TIMEOUT_MS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1000).max(60_000).default(15_000)
+    ),
+
+    // Model Context Protocol (MCP) server configuration
+    ANVIL_MCP_TOKEN: optionalTrimmedString,
+    ANVIL_MCP_USER_EMAIL: z
+      .string()
+      .optional()
+      .transform((val) => {
+        const trimmed = val?.trim().toLowerCase();
+        return trimmed ? trimmed : undefined;
+      }),
+    ANVIL_MCP_USER_ID: optionalTrimmedString,
   })
   .superRefine((val, ctx) => {
+    if (val.ANVIL_MCP_TOKEN) {
+      if (val.ANVIL_MCP_TOKEN.length < 24) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ANVIL_MCP_TOKEN"],
+          message: "ANVIL_MCP_TOKEN must be at least 24 characters when configured.",
+        });
+      }
+      if (!val.ANVIL_MCP_USER_EMAIL && !val.ANVIL_MCP_USER_ID) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ANVIL_MCP_USER_EMAIL"],
+          message:
+            "Set ANVIL_MCP_USER_EMAIL or ANVIL_MCP_USER_ID when ANVIL_MCP_TOKEN is configured.",
+        });
+      }
+    }
     if (val.USE_FIREBASE_EMULATORS) {
       if (!val.FIREBASE_AUTH_EMULATOR_HOST) {
         ctx.addIssue({
@@ -121,6 +178,16 @@ const envSchema = z
           message: "FIREBASE_SERVICE_ACCOUNT_JSON must be valid JSON.",
         });
       }
+    }
+    if (
+      val.GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY &&
+      val.GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY.length < 16
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY"],
+        message: "GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY must be at least 16 characters.",
+      });
     }
     if (val.NODE_ENV === "production") {
       if (

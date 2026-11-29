@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: dark;
-  --vscode-editor-bg: #1e1e1e;
-  --vscode-sidebar-bg: #252526;
-  --vscode-activitybar-bg: #333333;
-  --vscode-titlebar-bg: #3c3c3c;
-  --vscode-statusbar-bg: #007acc;
-  --vscode-border: #3c3c3c;
-  --vscode-text: #cccccc;
-  --vscode-text-muted: #858585;
-  --vscode-accent: #007acc;
-  --vscode-list-hover: #2a2d2e;
-  --vscode-list-active: #37373d;
+  --vscode-editor-bg: #16171a;
+  --vscode-sidebar-bg: #1c1d21;
+  --vscode-activitybar-bg: #18191d;
+  --vscode-titlebar-bg: #18191d;
+  --vscode-statusbar-bg: #18191d;
+  --vscode-border: #2b2d34;
+  --vscode-text: #ededef;
+  --vscode-text-muted: #8b8f99;
+  --vscode-accent: #0a84ff;
+  --vscode-list-hover: #23252c;
+  --vscode-list-active: #272b35;
 }
 
 * {
@@ -26,10 +26,11 @@ body,
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #1e1e1e;
-  color: #cccccc;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  background-color: #141518;
+  color: #ededef;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
+  -webkit-font-smoothing: antialiased;
 }
 
 code,
@@ -96,40 +97,51 @@ pre,
   0% {
     opacity: 0;
     transform: rotate(20deg) translateY(-6px);
+    animation-timing-function: ease-out;
   }
   16% {
     opacity: 1;
     transform: rotate(36deg) translateY(0);
+    animation-timing-function: ease-out;
   }
   25% {
     opacity: 1;
-    transform: rotate(42deg) translateY(0);
+    transform: rotate(44deg) translateY(0);
+    /* Sharp accelerating downswing onto the anvil face at 30% (765ms) */
+    animation-timing-function: cubic-bezier(0.65, 0.02, 0.96, 0.35);
   }
-  /* Strike 1 at ~30% (~0.765s of 2.55s) */
+  /* Strike 1 at 30% (765ms of 2550ms) */
   30% {
     opacity: 1;
     transform: rotate(0deg) translateY(0);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.32, 1);
   }
   37% {
     opacity: 1;
     transform: rotate(28deg) translateY(0);
+    animation-timing-function: ease-out;
   }
   45% {
     opacity: 1;
-    transform: rotate(36deg) translateY(0);
+    transform: rotate(38deg) translateY(0);
+    /* Sharp accelerating downswing onto the anvil face at 51% (1300ms) */
+    animation-timing-function: cubic-bezier(0.65, 0.02, 0.96, 0.35);
   }
-  /* Strike 2 at ~51% (~1.30s of 2.55s) */
+  /* Strike 2 at 51% (~1300ms of 2550ms) */
   51% {
     opacity: 1;
     transform: rotate(0deg) translateY(0);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.32, 1);
   }
   62% {
     opacity: 1;
     transform: rotate(15deg) translateY(0);
+    animation-timing-function: ease-in-out;
   }
   84% {
     opacity: 0.65;
     transform: rotate(22deg) translateY(-4px);
+    animation-timing-function: ease-in;
   }
   100% {
     opacity: 0;
@@ -138,19 +150,19 @@ pre,
 }
 
 @keyframes anvilBodyRecoil {
-  0%, 29% {
+  0%, 29.8% {
     transform: translateY(0) scaleY(1);
   }
-  30.5% {
-    transform: translateY(3px) scaleX(1.018) scaleY(0.975);
+  31% {
+    transform: translateY(3.5px) scaleX(1.02) scaleY(0.972);
   }
-  36%, 50.5% {
+  36.5%, 50.8% {
     transform: translateY(0) scaleY(1);
   }
-  52% {
-    transform: translateY(4px) scaleX(1.024) scaleY(0.968);
+  52.2% {
+    transform: translateY(4.5px) scaleX(1.026) scaleY(0.965);
   }
-  60%, 100% {
+  61%, 100% {
     transform: translateY(0) scaleY(1);
   }
 }
@@ -230,7 +242,7 @@ pre,
 .anvil-hammer-arm {
   transform-box: view-box;
   transform-origin: 294px 101px;
-  animation: anvilHammerChoreography 2550ms cubic-bezier(0.32, 0.05, 0.2, 1) forwards;
+  animation: anvilHammerChoreography 2550ms linear forwards;
 }
 
 .anvil-body-recoil {
@@ -262,287 +274,304 @@ pre,
 }
 
 /* ============================================================================
-   Anvil Subtle Low-Poly Architectural System (~20% Sculpted Facet Aesthetic)
-   Crisp 45° chamfered corners, dual-plane diagonal facets, razor-sharp 1px
-   continuous perimeter bevels matching VS Code Dark+ clarity.
+   VS Code Dark Modern x Apple Xcode Precision IDE Tokens & Animations
+   Sharp architectural surfaces, hairline borders, micro-radius controls.
    ============================================================================ */
+@keyframes ideBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ideSheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes idePopoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes idePanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ideToastEnter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @layer components {
-  .anvil-poly-frame {
-    --anvil-c: 10px;
-    --anvil-border: #3c3c3c;
-    --anvil-bg: linear-gradient(148deg, #292a2d 0%, #252526 51.8%, #212224 52.4%, #242527 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: background-color 160ms ease, transform 160ms ease;
+  .ide-backdrop-enter {
+    animation: ideBackdropEnter 150ms ease-out forwards;
   }
 
-  .anvil-poly-frame::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+  .ide-sheet-enter {
+    animation: ideSheetEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  .anvil-poly-frame-hover:hover {
-    --anvil-border: #4f6478;
+  .ide-popover-enter {
+    transform-origin: top right;
+    animation: idePopoverEnter 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  .anvil-poly-card {
-    --anvil-c: 7px;
-    --anvil-border: #363639;
-    --anvil-bg: linear-gradient(152deg, #212225 0%, #1e1e1e 50.8%, #1a1b1d 51.3%, #1e1e20 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: background-color 160ms ease, transform 160ms ease;
+  .ide-panel-enter {
+    animation: idePanelEnter 165ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  .anvil-poly-card::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+  .ide-toast-enter {
+    animation: ideToastEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  .anvil-poly-card-cobalt {
-    --anvil-border: #007acc;
-    --anvil-bg: linear-gradient(152deg, #212932 0%, #1d232a 50.8%, #191f26 51.3%, #1c232b 100%);
+  .ide-canvas {
+    background-color: #141518;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 
-  .anvil-poly-card-pro {
-    --anvil-border: #9333ea;
-    --anvil-bg: linear-gradient(152deg, #29203a 0%, #221b30 50.8%, #1d1728 51.3%, #221b2f 100%);
+  .ide-window {
+    border-radius: 8px;
+    background-color: #1c1d22;
+    border: 1px solid #30323a;
+    box-shadow:
+      0 20px 50px -12px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color 140ms ease;
   }
 
-  .anvil-poly-card-pro-idle {
-    --anvil-border: rgba(124, 58, 237, 0.52);
-    --anvil-bg: linear-gradient(152deg, #231e30 0%, #1f1c28 50.8%, #1b1921 51.3%, #1e1b24 100%);
+  .ide-window-hover:hover {
+    border-color: #3e414c;
   }
 
-  .anvil-poly-card-pro-idle:hover {
-    --anvil-border: #a855f7;
+  .ide-card {
+    border-radius: 6px;
+    background-color: #17181c;
+    border: 1px solid #2b2d34;
+    transition: border-color 140ms ease, background-color 140ms ease;
   }
 
-  .anvil-poly-card-gold {
-    --anvil-border: rgba(245, 158, 11, 0.45);
-    --anvil-bg: linear-gradient(148deg, rgba(217, 119, 6, 0.16) 0%, rgba(245, 158, 11, 0.08) 55%, rgba(28, 24, 18, 0.9) 100%);
+  .ide-card-active {
+    border-color: rgba(10, 132, 255, 0.55);
+    background-color: rgba(10, 132, 255, 0.06);
   }
 
-  .anvil-poly-card-danger {
-    --anvil-border: #be1100;
-    --anvil-bg: linear-gradient(152deg, #622121 0%, #5a1d1d 51%, #4f1818 51.5%, #581c1c 100%);
+  .ide-card-pro {
+    border-color: rgba(94, 92, 230, 0.65);
+    background-color: rgba(94, 92, 230, 0.08);
   }
 
-  .anvil-poly-card-success {
-    --anvil-border: #2ea043;
-    --anvil-bg: linear-gradient(152deg, #1f4231 0%, #1b3a2b 51%, #173225 51.5%, #1a3829 100%);
+  .ide-card-pro-idle {
+    border-color: #2f3142;
+    background-color: #17181c;
   }
 
-  .anvil-poly-card-warning {
-    --anvil-border: #cca700;
-    --anvil-bg: linear-gradient(152deg, #42331f 0%, #3a2d1b 51%, #332717 51.5%, #382b1a 100%);
+  .ide-card-pro-idle:hover {
+    border-color: rgba(94, 92, 230, 0.65);
   }
 
-  /* Base Low-Poly Chamfered Button */
-  .anvil-btn {
-    --anvil-c: 6px;
-    --anvil-border: #48484e;
-    --anvil-bg: linear-gradient(138deg, #34353a 0%, #2e2f33 49.5%, #28292c 50.2%, #2c2d31 100%);
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
-    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, opacity 140ms ease;
+  .ide-card-gold {
+    border-color: rgba(210, 153, 34, 0.45);
+    background-color: rgba(210, 153, 34, 0.08);
   }
 
-  .anvil-btn::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
-    transition: filter 140ms ease;
+  .ide-card-danger {
+    border-color: rgba(248, 81, 73, 0.45);
+    background-color: rgba(130, 29, 29, 0.25);
+    color: #ffa198;
   }
 
-  .anvil-btn:hover:not(:disabled) {
-    transform: translateY(-0.5px);
+  .ide-card-success {
+    border-color: rgba(48, 209, 88, 0.42);
+    background-color: rgba(21, 90, 48, 0.24);
+    color: #6ee799;
   }
 
-  .anvil-btn:hover:not(:disabled)::before {
-    filter: brightness(1.1);
+  .ide-card-warning {
+    border-color: rgba(255, 159, 10, 0.45);
+    background-color: rgba(120, 72, 12, 0.24);
+    color: #ffd180;
   }
 
-  .anvil-btn:active:not(:disabled) {
+  /* Crisp Native IDE Buttons (Xcode / VS Code Rectangular Geometry) */
+  .ide-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+    transition:
+      transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 120ms ease,
+      border-color 120ms ease,
+      box-shadow 120ms ease,
+      color 120ms ease,
+      opacity 120ms ease;
+  }
+
+  .ide-btn:active:not(:disabled) {
     transform: translateY(0.5px) scale(0.985);
   }
 
-  .anvil-btn:focus-visible {
+  .ide-btn:disabled {
+    cursor: not-allowed;
+  }
+
+  .ide-btn:focus-visible {
     outline: none;
-    --anvil-border: #4fc1ff;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.45);
   }
 
-  .anvil-btn-sm {
-    --anvil-c: 4px;
+  .ide-btn-primary {
+    background: linear-gradient(180deg, #0e86ff 0%, #0070e0 100%);
+    border-color: #2b98ff;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 1px 2px rgba(0, 0, 0, 0.38);
   }
 
-  .anvil-btn-md {
-    --anvil-c: 6px;
+  .ide-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2292ff 0%, #087ae8 100%);
+    border-color: #4aa8ff;
   }
 
-  /* Primary Forge Cobalt */
-  .anvil-btn-primary {
-    --anvil-border: #2698e6;
-    --anvil-bg: linear-gradient(138deg, #148ce0 0%, #007acc 49.5%, #006ab3 50.2%, #0074c4 100%);
+  .ide-btn-pro {
+    background: linear-gradient(180deg, #6d6af4 0%, #5754db 100%);
+    border-color: #8482ff;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 1px 2px rgba(0, 0, 0, 0.38);
   }
 
-  .anvil-btn-primary:hover:not(:disabled) {
-    --anvil-border: #4fc1ff;
+  .ide-btn-pro:hover:not(:disabled) {
+    background: linear-gradient(180deg, #7976ff 0%, #6360e8 100%);
+    border-color: #9694ff;
   }
 
-  /* Pro Forge Amethyst */
-  .anvil-btn-pro {
-    --anvil-border: #b67eff;
-    --anvil-bg: linear-gradient(138deg, #8b5cf6 0%, #7c3aed 49.5%, #6d28d9 50.2%, #7c3aed 100%);
+  .ide-btn-secondary {
+    background: linear-gradient(180deg, #2b2d35 0%, #23252c 100%);
+    border-color: #393c47;
+    color: #e2e4ea;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 1px 2px rgba(0, 0, 0, 0.28);
   }
 
-  .anvil-btn-pro:hover:not(:disabled) {
-    --anvil-border: #d8b4fe;
+  .ide-btn-secondary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #333640 0%, #292b33 100%);
+    border-color: #4b4f5d;
+    color: #ffffff;
   }
 
-  /* Machined Steel Secondary */
-  .anvil-btn-secondary {
-    --anvil-border: #46464c;
-    --anvil-bg: linear-gradient(138deg, #333438 0%, #2d2d30 49.5%, #27272a 50.2%, #2b2c2f 100%);
+  .ide-btn-ghost {
+    background-color: transparent;
+    border-color: transparent;
+    color: #8b8f99;
   }
 
-  .anvil-btn-secondary:hover:not(:disabled) {
-    --anvil-border: #606068;
+  .ide-btn-ghost:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.06);
+    color: #ededef;
   }
 
-  /* Ghost / Toolbar Toggle */
-  .anvil-btn-ghost {
-    --anvil-c: 4px;
-    --anvil-border: transparent;
-    --anvil-bg: transparent;
+  .ide-btn-active {
+    background: linear-gradient(180deg, rgba(10, 132, 255, 0.22) 0%, rgba(10, 132, 255, 0.14) 100%);
+    border-color: rgba(10, 132, 255, 0.55);
+    color: #7cc0ff;
+    box-shadow: inset 0 1px 0 rgba(140, 200, 255, 0.15);
   }
 
-  .anvil-btn-ghost:hover:not(:disabled) {
-    --anvil-border: #4a4a50;
-    --anvil-bg: linear-gradient(138deg, #37373d 0%, #323236 50%, #2c2d30 100%);
+  .ide-btn-active:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(10, 132, 255, 0.28) 0%, rgba(10, 132, 255, 0.19) 100%);
+    color: #ffffff;
   }
 
-  /* Active Cobalt Pill Button */
-  .anvil-btn-active {
-    --anvil-border: #007acc;
-    --anvil-bg: linear-gradient(138deg, #0b568a 0%, #094771 50%, #083d61 100%);
+  .ide-btn-success {
+    background: linear-gradient(180deg, #2da44e 0%, #238636 100%);
+    border-color: #3fb950;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
-  .anvil-btn-active:hover:not(:disabled) {
-    --anvil-border: #38bdf8;
+  .ide-btn-success:hover:not(:disabled) {
+    background: linear-gradient(180deg, #35b258 0%, #2a943f 100%);
   }
 
-  /* Emerald Verify / Success */
-  .anvil-btn-success {
-    --anvil-border: #3fb950;
-    --anvil-bg: linear-gradient(138deg, #34b24d 0%, #2ea043 49.5%, #278a39 50.2%, #2c9840 100%);
+  .ide-btn-danger {
+    background: linear-gradient(180deg, rgba(248, 81, 73, 0.18) 0%, rgba(218, 54, 51, 0.14) 100%);
+    border-color: rgba(248, 81, 73, 0.42);
+    color: #ffa198;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
-  /* Forged Crimson Danger */
-  .anvil-btn-danger {
-    --anvil-border: #be1100;
-    --anvil-bg: linear-gradient(138deg, #6b2424 0%, #5a1d1d 49.5%, #4d1717 50.2%, #571b1b 100%);
+  .ide-btn-danger:hover:not(:disabled) {
+    background: linear-gradient(180deg, #df3c38 0%, #c12b27 100%);
+    border-color: rgba(255, 123, 114, 0.72);
+    color: #ffffff;
   }
 
-  .anvil-btn-danger:hover:not(:disabled) {
-    --anvil-border: #f48771;
+  /* Precision Recessed Inputs */
+  .ide-input {
+    border-radius: 5px;
+    background-color: #111215;
+    border: 1px solid #2e3038;
+    color: #ededef;
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
   }
 
-  /* Faceted Badges & Status Chips */
-  .anvil-poly-badge {
-    --anvil-c: 4px;
-    --anvil-border: #46464c;
-    --anvil-bg: #2e2e32;
-    position: relative;
-    isolation: isolate;
-    background: var(--anvil-border);
-    clip-path: polygon(
-      var(--anvil-c) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c)),
-      calc(100% - var(--anvil-c)) 100%,
-      0 100%,
-      0 var(--anvil-c)
-    );
+  .ide-input::placeholder {
+    color: #60646e;
   }
 
-  .anvil-poly-badge::before {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--anvil-bg);
-    clip-path: polygon(
-      calc(var(--anvil-c) - 0.6px) 0,
-      100% 0,
-      100% calc(100% - var(--anvil-c) + 0.6px),
-      calc(100% - var(--anvil-c) + 0.6px) 100%,
-      0 100%,
-      0 calc(var(--anvil-c) - 0.6px)
-    );
+  .ide-input:focus {
+    outline: none;
+    border-color: #0a84ff;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.18);
+    background-color: #131519;
+  }
+
+  .ide-badge {
+    border-radius: 4px;
   }
 }
 
@@ -551,7 +580,12 @@ pre,
   .anvil-body-recoil,
   .anvil-impact-flash,
   .anvil-shockwave-ring,
-  .anvil-spark {
+  .anvil-spark,
+  .ide-backdrop-enter,
+  .ide-sheet-enter,
+  .ide-popover-enter,
+  .ide-panel-enter,
+  .ide-toast-enter {
     animation: none !important;
   }
 }
