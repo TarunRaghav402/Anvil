@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   FolderPlus,
   KeyRound,
@@ -84,7 +84,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [joinRole, setJoinRole] = useState<ProjectRole>("coder");
   const [joining, setJoining] = useState(false);
 
-  const loadLobbyData = async () => {
+  const loadLobbyData = useCallback(async () => {
     setLoading(true);
     try {
       const [wsRes, projRes, driveRes] = await Promise.allSettled([
@@ -93,26 +93,46 @@ export const Lobby: React.FC<LobbyProps> = ({
         api.getGoogleDriveStatus(),
       ]);
 
+      const errors: string[] = [];
+
       if (wsRes.status === "fulfilled") {
-        setWorkspaces(wsRes.value.workspaces);
+        const fetchedWs = wsRes.value.workspaces;
+        setWorkspaces(fetchedWs);
+        const firstWritable = fetchedWs.find((w) => w.role !== "viewer") ?? fetchedWs[0];
         setSelectedWorkspaceId((curr) =>
-          curr && wsRes.value.workspaces.some((w) => w.id === curr)
+          curr && fetchedWs.some((w) => w.id === curr)
             ? curr
-            : wsRes.value.workspaces[0]?.id ?? ""
+            : firstWritable?.id ?? ""
+        );
+      } else {
+        errors.push(
+          wsRes.reason instanceof Error ? wsRes.reason.message : "Failed to load workspaces."
         );
       }
+
       if (projRes.status === "fulfilled") {
         setProjects(projRes.value.projects);
       } else {
-        setError(projRes.reason instanceof Error ? projRes.reason.message : "Failed to load projects.");
+        errors.push(
+          projRes.reason instanceof Error ? projRes.reason.message : "Failed to load projects."
+        );
       }
+
       if (driveRes.status === "fulfilled") {
         setDriveStatus(driveRes.value);
+      } else {
+        errors.push(
+          driveRes.reason instanceof Error
+            ? driveRes.reason.message
+            : "Failed to check Google Drive status."
+        );
       }
+
+      setError(errors.length > 0 ? errors[0]! : null);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -138,7 +158,7 @@ export const Lobby: React.FC<LobbyProps> = ({
       window.history.replaceState({}, "", `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
     }
     void loadLobbyData();
-  }, []);
+  }, [loadLobbyData, user.id]);
 
   useEffect(() => {
     if (initialInviteCode) {
@@ -175,7 +195,14 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newWorkspaceName.trim()) return;
+    if (driveStatus && !driveStatus.connected) {
+      setError("Connect central Google Drive first before creating a workspace.");
+      return;
+    }
+    if (!newWorkspaceName.trim()) {
+      setError("Please enter a workspace name.");
+      return;
+    }
     setError(null);
     setCreatingWorkspace(true);
     try {
@@ -244,7 +271,10 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const handleAddWorkspaceMember = async (e: React.FormEvent, workspaceId: string) => {
     e.preventDefault();
-    if (!inviteId.trim()) return;
+    if (!inviteId.trim()) {
+      setError("Enter a team member's username or email.");
+      return;
+    }
     setMemberBusy(true);
     setError(null);
     try {
@@ -274,7 +304,14 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProjectName.trim() || !selectedWorkspaceId) return;
+    if (!selectedWorkspaceId) {
+      setError("Create a Google Drive workspace first in the New Workspace card, then create your project inside it.");
+      return;
+    }
+    if (!newProjectName.trim()) {
+      setError("Please enter a project name.");
+      return;
+    }
     setError(null);
     setCreating(true);
     try {
@@ -294,7 +331,10 @@ export const Lobby: React.FC<LobbyProps> = ({
   const handleJoinSession = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = sessionCode.trim().toUpperCase();
-    if (!code) return;
+    if (code.length !== 6) {
+      setError("Enter a valid 6-character session code to join a live session.");
+      return;
+    }
     setError(null);
     setJoining(true);
     try {
@@ -371,81 +411,106 @@ export const Lobby: React.FC<LobbyProps> = ({
         )}
 
         {/* Central Google Drive Status & Admin OAuth Connection Bar */}
-        {driveStatus && (
-          <section className="mb-5 ide-window px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-8 h-8 flex items-center justify-center rounded-[5px] border shrink-0 ${
-                  driveStatus.connected
-                    ? "bg-[#30d158]/12 border-[#30d158]/30 text-[#6ee799]"
-                    : "bg-[#23252c] border-[#323540] text-[#8b8f99]"
-                }`}
-              >
-                <HardDrive className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[12.5px] font-semibold text-white">Central Google Drive Storage</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 ide-badge font-medium ${
-                      driveStatus.connected
-                        ? "bg-[#30d158]/15 border border-[#30d158]/35 text-[#6ee799]"
-                        : "bg-[#ff9f0a]/15 border border-[#ff9f0a]/35 text-[#ffd180]"
-                    }`}
-                  >
-                    {driveStatus.connected ? "Connected" : driveStatus.configured ? "Not Connected" : "Setup Required"}
-                  </span>
+        <section className="mb-5 ide-window px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          {driveStatus ? (
+            <>
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-8 h-8 flex items-center justify-center rounded-[5px] border shrink-0 ${
+                    driveStatus.connected
+                      ? "bg-[#30d158]/12 border-[#30d158]/30 text-[#6ee799]"
+                      : "bg-[#23252c] border-[#323540] text-[#8b8f99]"
+                  }`}
+                >
+                  <HardDrive className="w-4 h-4" />
                 </div>
-                <p className="text-[11px] text-[#8b8f99] truncate">
-                  {driveStatus.connected
-                    ? `Personal account: ${driveStatus.connectedEmail ?? "Connected Google Drive"} · Shared across all team workspaces via secure backend OAuth.`
-                    : driveStatus.configured
-                    ? driveStatus.isAdmin
-                      ? "Click Connect Google Drive to authorize your personal Google account once for all workspaces."
-                      : "Waiting for an Admin to connect the central Google Drive account."
-                    : "Missing GOOGLE_DRIVE_CLIENT_ID / GOOGLE_DRIVE_CLIENT_SECRET in backend .env."}
-                </p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[12.5px] font-semibold text-white">Central Google Drive Storage</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 ide-badge font-medium ${
+                        driveStatus.connected
+                          ? "bg-[#30d158]/15 border border-[#30d158]/35 text-[#6ee799]"
+                          : "bg-[#ff9f0a]/15 border border-[#ff9f0a]/35 text-[#ffd180]"
+                      }`}
+                    >
+                      {driveStatus.connected ? "Connected" : driveStatus.configured ? "Not Connected" : "Setup Required"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#8b8f99] truncate">
+                    {driveStatus.connected
+                      ? `Personal account: ${driveStatus.connectedEmail ?? "Connected Google Drive"} · Shared across all team workspaces via secure backend OAuth.`
+                      : driveStatus.configured
+                      ? driveStatus.isAdmin
+                        ? "Click Connect Google Drive to authorize your personal Google account once for all workspaces."
+                        : "Waiting for an Admin to connect the central Google Drive account."
+                      : "Missing GOOGLE_DRIVE_CLIENT_ID / GOOGLE_DRIVE_CLIENT_SECRET in backend .env."}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {driveStatus.isAdmin && (
-              <div className="flex items-center gap-2 shrink-0">
-                {driveStatus.connected ? (
-                  <>
+              {driveStatus.isAdmin && (
+                <div className="flex items-center gap-2 shrink-0">
+                  {driveStatus.connected ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={driveBusy || !driveStatus.configured}
+                        onClick={() => void handleConnectDrive()}
+                        className="ide-btn ide-btn-secondary h-8 px-3 text-[11.5px] cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                        Reconnect Drive
+                      </button>
+                      <button
+                        type="button"
+                        disabled={driveBusy}
+                        onClick={() => void handleDisconnectDrive()}
+                        className="ide-btn ide-btn-ghost h-8 px-3 text-[11.5px] text-[#ff7b72] hover:bg-[#da3633]/20 cursor-pointer"
+                      >
+                        <Unplug className="w-3.5 h-3.5 shrink-0" />
+                        Disconnect
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
                       disabled={driveBusy || !driveStatus.configured}
                       onClick={() => void handleConnectDrive()}
-                      className="ide-btn ide-btn-secondary h-8 px-3 text-[11.5px] cursor-pointer"
+                      className="ide-btn ide-btn-primary disabled:opacity-50 h-8 px-3.5 text-[12px] cursor-pointer"
                     >
-                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                      Reconnect Drive
+                      <Cloud className="w-3.5 h-3.5 shrink-0" />
+                      {driveBusy ? "Redirecting..." : "Connect Google Drive"}
                     </button>
-                    <button
-                      type="button"
-                      disabled={driveBusy}
-                      onClick={() => void handleDisconnectDrive()}
-                      className="ide-btn ide-btn-ghost h-8 px-3 text-[11.5px] text-[#ff7b72] hover:bg-[#da3633]/20 cursor-pointer"
-                    >
-                      <Unplug className="w-3.5 h-3.5 shrink-0" />
-                      Disconnect
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={driveBusy || !driveStatus.configured}
-                    onClick={() => void handleConnectDrive()}
-                    className="ide-btn ide-btn-primary disabled:opacity-40 h-8 px-3.5 text-[12px] cursor-pointer"
-                  >
-                    <Cloud className="w-3.5 h-3.5 shrink-0" />
-                    {driveBusy ? "Redirecting..." : "Connect Google Drive"}
-                  </button>
-                )}
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 flex items-center justify-center rounded-[5px] border bg-[#23252c] border-[#323540] text-[#8b8f99] shrink-0">
+                  <HardDrive className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-semibold text-white">Central Google Drive Storage</div>
+                  <p className="text-[11px] text-[#8b8f99] truncate">
+                    {loading ? "Checking Google Drive connection..." : "Unable to load Google Drive status."}
+                  </p>
+                </div>
               </div>
-            )}
-          </section>
-        )}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void loadLobbyData()}
+                className="ide-btn ide-btn-secondary h-8 px-3 text-[11.5px] cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin text-[#0a84ff]" : ""}`} />
+                {loading ? "Checking..." : "Retry"}
+              </button>
+            </>
+          )}
+        </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
           {/* Join Active Session */}
@@ -496,8 +561,8 @@ export const Lobby: React.FC<LobbyProps> = ({
 
               <button
                 type="submit"
-                disabled={joining || sessionCode.trim().length !== 6}
-                className="w-full ide-btn ide-btn-primary disabled:opacity-40 h-9 px-4 text-[12.5px] cursor-pointer"
+                disabled={joining}
+                className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[12.5px] cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5 shrink-0" />
                 {joining ? "Joining..." : "Join Session"}
@@ -536,16 +601,20 @@ export const Lobby: React.FC<LobbyProps> = ({
 
               <button
                 type="submit"
-                disabled={creatingWorkspace || !newWorkspaceName.trim() || (driveStatus !== null && !driveStatus.connected)}
+                disabled={creatingWorkspace || (driveStatus !== null && !driveStatus.connected)}
                 title={
                   driveStatus && !driveStatus.connected
                     ? "Connect Google Drive first (Admin action)"
                     : "Create empty Google Drive workspace folder"
                 }
-                className="w-full ide-btn ide-btn-primary disabled:opacity-40 h-9 px-4 text-[12.5px] cursor-pointer"
+                className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[12.5px] cursor-pointer"
               >
                 <HardDrive className="w-3.5 h-3.5 shrink-0" />
-                {creatingWorkspace ? "Creating..." : "Create Workspace"}
+                {creatingWorkspace
+                  ? "Creating..."
+                  : driveStatus && !driveStatus.connected
+                  ? "Connect Drive First"
+                  : "Create Workspace"}
               </button>
             </form>
           </section>
@@ -569,7 +638,6 @@ export const Lobby: React.FC<LobbyProps> = ({
                   Google Drive Workspace
                 </label>
                 <select
-                  required
                   value={selectedWorkspaceId}
                   onChange={(e) => setSelectedWorkspaceId(e.target.value)}
                   className="w-full ide-input h-9 px-3 text-[12px] cursor-pointer"
@@ -584,6 +652,11 @@ export const Lobby: React.FC<LobbyProps> = ({
                     ))
                   )}
                 </select>
+                {workspaces.length === 0 && (
+                  <p className="mt-1 text-[10.5px] text-[#ffd180]">
+                    Create a workspace in the card to the left first.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -620,13 +693,8 @@ export const Lobby: React.FC<LobbyProps> = ({
 
               <button
                 type="submit"
-                disabled={creating || !newProjectName.trim() || !selectedWorkspaceId}
-                title={
-                  !selectedWorkspaceId
-                    ? "Create a Google Drive workspace first"
-                    : "Create project inside selected Drive workspace"
-                }
-                className="w-full ide-btn ide-btn-primary disabled:opacity-40 h-9 px-4 text-[12.5px] cursor-pointer"
+                disabled={creating}
+                className="w-full ide-btn ide-btn-primary disabled:opacity-50 h-9 px-4 text-[12.5px] cursor-pointer"
               >
                 <FolderPlus className="w-3.5 h-3.5 shrink-0" />
                 {creating ? "Creating..." : "Create & Open Project"}
@@ -652,7 +720,12 @@ export const Lobby: React.FC<LobbyProps> = ({
             </button>
           </div>
 
-          {workspaces.length === 0 ? (
+          {loading && workspaces.length === 0 ? (
+            <div className="p-6 text-[12px] text-[#71747e] text-center flex items-center justify-center gap-2">
+              <RefreshCw className="w-4 h-4 animate-spin text-[#0a84ff]" />
+              Loading your workspaces...
+            </div>
+          ) : workspaces.length === 0 ? (
             <div className="p-6 text-[12px] text-[#71747e] text-center">
               No workspaces yet. Connect Google Drive (Admin) and create a workspace above.
             </div>
@@ -773,8 +846,8 @@ export const Lobby: React.FC<LobbyProps> = ({
                           </select>
                           <button
                             type="submit"
-                            disabled={memberBusy || !inviteId.trim()}
-                            className="ide-btn ide-btn-primary h-7 px-2.5 text-[11px] cursor-pointer"
+                            disabled={memberBusy}
+                            className="ide-btn ide-btn-primary disabled:opacity-50 h-7 px-2.5 text-[11px] cursor-pointer"
                           >
                             <UserPlus className="w-3 h-3" />
                             Invite

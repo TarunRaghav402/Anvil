@@ -15,6 +15,7 @@ import {
   Play,
   Radio,
   RefreshCw,
+  Save,
   Search,
   Square,
   SquareTerminal,
@@ -75,6 +76,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const [workspaceRole, setWorkspaceRole] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [driveSyncing, setDriveSyncing] = useState(false);
+  const [resolvingConflict, setResolvingConflict] = useState<"push_local" | "pull_remote" | null>(null);
+  const [driveConflicts, setDriveConflicts] = useState<Array<{
+    nodeId: string;
+    path: string;
+    reason: string;
+  }> | null>(null);
   const [revisionsModal, setRevisionsModal] = useState<{
     fileName: string;
     linkedToDrive: boolean;
@@ -370,6 +377,88 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     });
   }, [activeBottomTab]);
 
+  const runDriveSync = useCallback(
+    async (resolution?: "push_local" | "pull_remote") => {
+      if (workspaceRole === "viewer") {
+        showToast("Workspace viewers have read-only access.", "error");
+        return;
+      }
+      if (resolution) {
+        setResolvingConflict(resolution);
+      } else {
+        setDriveSyncing(true);
+      }
+      try {
+        const res = await api.syncProjectDrive(projectId, resolution);
+        await refreshNodes();
+        if (res.imported > 0 || resolution === "pull_remote") {
+          setPreviewReloadSeq((s) => s + 1);
+        }
+        if (res.conflicts.length > 0) {
+          setDriveConflicts(res.conflicts);
+          showToast(
+            `Drive sync finished with ${res.conflicts.length} conflict(s). Choose Push or Pull to resolve.`,
+            "error"
+          );
+        } else {
+          setDriveConflicts(null);
+          setSyncState("synced");
+          if (resolution === "push_local") {
+            showToast(`Conflict resolved: pushed ${res.uploaded} file(s) from Anvil to Google Drive.`);
+          } else if (resolution === "pull_remote") {
+            showToast(`Conflict resolved: pulled ${res.imported} file(s) from Google Drive into Anvil.`);
+          } else {
+            showToast(`Drive synced: ${res.uploaded} pushed, ${res.imported} imported.`);
+          }
+        }
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Google Drive sync failed.", "error");
+      } finally {
+        setDriveSyncing(false);
+        setResolvingConflict(null);
+      }
+    },
+    [projectId, workspaceRole, refreshNodes, showToast]
+  );
+
+  const handleManualSave = useCallback(() => {
+    if (workspaceRole === "viewer") {
+      showToast("Workspace viewers have read-only access.", "error");
+      return;
+    }
+    setSyncState("syncing");
+    void api
+      .forceSync(projectId, { nodeId: activeNodeId ?? undefined })
+      .then(async (res) => {
+        setSyncState("synced");
+        setPreviewReloadSeq((s) => s + 1);
+        await refreshNodes().catch(() => undefined);
+        if (res.conflicts && res.conflicts.length > 0) {
+          setDriveConflicts(
+            res.conflicts.map((c) => ({
+              nodeId: c.nodeId,
+              path: c.name,
+              reason: c.error,
+            }))
+          );
+          showToast(`Drive sync conflict on ${res.conflicts[0]!.name}. Choose Push or Pull to reconcile.`, "error");
+        } else {
+          setDriveConflicts(null);
+          showToast(
+            res.driveSyncedCount
+              ? "Saved & synced directly to Google Drive."
+              : workspace?.googleDriveFolderId
+              ? "Saved in workspace."
+              : "Saved to workspace."
+          );
+        }
+      })
+      .catch((err) => {
+        setSyncState("offline");
+        showToast(err instanceof Error ? err.message : "Sync failed.", "error");
+      });
+  }, [projectId, activeNodeId, workspaceRole, workspace?.googleDriveFolderId, refreshNodes, showToast]);
+
   // Global keyboard shortcuts: Ctrl/Cmd+S, Ctrl/Cmd+P, Ctrl/Cmd+B, Ctrl+` (VS Code terminal toggle)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -399,28 +488,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       if (key === "s") {
         e.preventDefault();
-        setSyncState("syncing");
-        void api
-          .forceSync(projectId, { nodeId: activeNodeId ?? undefined })
-          .then((res) => {
-            setSyncState("synced");
-            setPreviewReloadSeq((s) => s + 1);
-            if (res.conflicts && res.conflicts.length > 0) {
-              showToast(`Drive sync conflict on ${res.conflicts[0]!.name}. Use Drive Sync to reconcile.`, "error");
-            } else {
-              showToast(
-                res.driveSyncedCount
-                  ? "Saved & synced directly to Google Drive."
-                  : workspace?.googleDriveFolderId
-                  ? "Saved in workspace (explicit files sync to Google Drive)."
-                  : "Saved to workspace."
-              );
-            }
-          })
-          .catch((err) => {
-            setSyncState("offline");
-            showToast(err instanceof Error ? err.message : "Sync failed.", "error");
-          });
+        handleManualSave();
       } else if (key === "p") {
         e.preventDefault();
         setQuickOpenVisible(true);
@@ -432,7 +500,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [projectId, showToast, activeBottomTab, activeNodeId]);
+  }, [activeBottomTab, handleManualSave]);
 
   // Pane drag resizing
   useEffect(() => {
@@ -646,6 +714,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
           <button
             type="button"
+            disabled={syncState === "syncing" || workspaceRole === "viewer"}
+            onClick={handleManualSave}
+            title="Save & Sync to Google Drive (Ctrl/Cmd+S)"
+            className="ide-btn ide-btn-primary h-7 px-2.5 text-[11.5px] cursor-pointer"
+          >
+            <Save className="w-3 h-3 shrink-0" />
+            {syncState === "syncing" ? "Saving..." : "Save"}
+          </button>
+
+          <button
+            type="button"
             disabled={exportingZip}
             onClick={() => void handleExportZip()}
             title="Export project as .zip"
@@ -658,24 +737,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           {workspace?.googleDriveFolderId && (
             <button
               type="button"
-              disabled={driveSyncing || workspaceRole === "viewer"}
-              onClick={() => {
-                setDriveSyncing(true);
-                void api
-                  .syncProjectDrive(projectId)
-                  .then(async (res) => {
-                    await refreshNodes();
-                    showToast(
-                      res.conflicts.length > 0
-                        ? `Drive sync finished with ${res.conflicts.length} conflict(s).`
-                        : `Drive synced: ${res.uploaded} pushed, ${res.imported} imported.`
-                    );
-                  })
-                  .catch((err) => {
-                    showToast(err instanceof Error ? err.message : "Google Drive sync failed.", "error");
-                  })
-                  .finally(() => setDriveSyncing(false));
-              }}
+              disabled={driveSyncing || resolvingConflict !== null || workspaceRole === "viewer"}
+              onClick={() => void runDriveSync()}
               title="Synchronize Workspace with Google Drive"
               className="ide-btn ide-btn-secondary h-7 px-2.5 text-[11.5px] cursor-pointer"
             >
@@ -1355,6 +1418,73 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         onClose={() => setQuickOpenVisible(false)}
         onSelect={openNode}
       />
+
+      {driveConflicts && driveConflicts.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => {
+            if (!resolvingConflict) setDriveConflicts(null);
+          }}
+        >
+          <div
+            className="ide-window w-full max-w-lg p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#2b2d34] pb-2.5">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
+                <AlertTriangle className="w-4 h-4 text-[#f59e0b] shrink-0" />
+                <span>Resolve Google Drive Sync Conflict</span>
+              </div>
+              <button
+                type="button"
+                disabled={resolvingConflict !== null}
+                onClick={() => setDriveConflicts(null)}
+                className="ide-btn ide-btn-ghost h-6 w-6 p-0 cursor-pointer"
+                title="Close"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-[12px] text-[#9ea3ae] leading-relaxed">
+              Google Drive has a newer revision than Anvil&apos;s last synced snapshot. Choose which version to keep:
+            </p>
+            <div className="max-h-44 overflow-y-auto rounded border border-[#2b2d34] bg-[#14161b] divide-y divide-[#25272d]">
+              {driveConflicts.map((c) => (
+                <div key={c.nodeId || c.path} className="px-3 py-2 text-[11.5px] space-y-0.5">
+                  <div className="font-mono text-white font-medium">{c.path}</div>
+                  <div className="text-[#8b8f99]">{c.reason}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={resolvingConflict !== null}
+                onClick={() => setDriveConflicts(null)}
+                className="ide-btn ide-btn-secondary h-8 px-3 text-[12px] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resolvingConflict !== null}
+                onClick={() => void runDriveSync("pull_remote")}
+                className="ide-btn ide-btn-secondary h-8 px-3 text-[12px] cursor-pointer"
+              >
+                {resolvingConflict === "pull_remote" ? "Pulling..." : "Use Google Drive Version (Pull to Anvil)"}
+              </button>
+              <button
+                type="button"
+                disabled={resolvingConflict !== null}
+                onClick={() => void runDriveSync("push_local")}
+                className="ide-btn ide-btn-primary h-8 px-3 text-[12px] cursor-pointer"
+              >
+                {resolvingConflict === "push_local" ? "Pushing..." : "Keep Anvil Code (Push to Drive)"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {revisionsModal && (
         <div

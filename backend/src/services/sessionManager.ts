@@ -13,6 +13,7 @@ function parseValidProjectRole(raw: unknown): ProjectRole | null {
 }
 import { revokePreviewTokensForUser } from "./previewTokens.js";
 import { TerminalService } from "./terminalService.js";
+import { googleDriveService, type GoogleDriveService } from "./googleDriveService.js";
 import type { YjsCollaborationServer } from "./yjsServer.js";
 
 const SESSION_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -72,13 +73,22 @@ export class SessionManager {
   private hostGraceTimers = new Map<string, NodeJS.Timeout>();
   private previewDebounceTimers = new Map<string, NodeJS.Timeout>();
 
-  constructor(io: SocketIOServer, yjs: YjsCollaborationServer) {
+  constructor(
+    io: SocketIOServer,
+    yjs: YjsCollaborationServer,
+    driveService: GoogleDriveService = googleDriveService
+  ) {
     this.io = io;
     this.yjs = yjs;
-    this.terminalService = new TerminalService(io, yjs, {
-      emitTreeUpdated: (projectId) => this.emitTreeUpdated(projectId),
-      schedulePreviewReload: (projectId, reason) => this.schedulePreviewReload(projectId, reason),
-    });
+    this.terminalService = new TerminalService(
+      io,
+      yjs,
+      {
+        emitTreeUpdated: (projectId) => this.emitTreeUpdated(projectId),
+        schedulePreviewReload: (projectId, reason) => this.schedulePreviewReload(projectId, reason),
+      },
+      driveService
+    );
   }
 
   initSocketHandlers(): void {

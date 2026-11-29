@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { execFile, spawn, type ChildProcess } from "child_process";
 import fs from "fs/promises";
 import os from "os";
@@ -7,18 +8,32 @@ import { assertProjectAccess } from "../middleware/accessControl.js";
 import { sanitizeProjectRelativePath } from "../utils/filenames.js";
 import { classifyUploadedFile, resolveMimeType } from "../utils/fileTypes.js";
 import { db, newUuid, sameUuid, type DbProjectNode } from "./db.js";
+import {
+  resolveWorkspaceDriveRoot,
+  syncExplicitNodeCreateToDrive,
+  syncExplicitNodeDeletesToDrive,
+  syncSavedTextNodeToDrive,
+  synchronizeProjectWithWorkspaceDrive,
+} from "./driveNodeSync.js";
+import { googleDriveService, type GoogleDriveService } from "./googleDriveService.js";
 import { buildNodePathMap, deleteSubtreeFromProject } from "./projectTree.js";
-import { downloadAssetBuffer } from "./storageService.js";
+import { downloadAssetBuffer, uploadAssetBuffer } from "./storageService.js";
 import type { YjsCollaborationServer } from "./yjsServer.js";
 
 const MAX_TERMINALS_PER_SOCKET = 4;
 const MAX_COMMAND_LENGTH = 2000;
 const COMMAND_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 512 * 1024;
-const MAX_SYNC_FILE_BYTES = 512 * 1024;
+const MAX_SYNC_FILE_BYTES = 4 * 1024 * 1024;
 
 const IGNORED_SYNC_DIRS = new Set([
   ".git",
+  ".npm",
+  ".pip",
+  ".config",
+  ".local",
+  ".pnpm-store",
+  ".yarn",
   "node_modules",
   "__pycache__",
   ".pytest_cache",
@@ -49,6 +64,13 @@ const SAFE_BASE_ENV_KEYS = new Set([
   "TMP",
   "TMPDIR",
   "TERM_PROGRAM",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+  "REQUESTS_CA_BUNDLE",
+  "NODE_EXTRA_CA_CERTS",
+  "CARGO_HOME",
+  "GOPATH",
+  "RUSTUP_HOME",
 ]);
 
 const SECRET_KEY_PATTERN =
@@ -75,7 +97,20 @@ interface ProjectSandbox {
   userId: string;
   rootDir: string;
   trackedTextFiles: Set<string>;
+  trackedBinaryFiles: Set<string>;
+  trackedDirs: Set<string>;
   syncLock: Promise<void>;
+}
+
+interface SandboxMaterializeSnapshot {
+  beforeTextByRel: Map<string, string>;
+  beforeBinaryHashByRel: Map<string, string>;
+  beforeDirPaths: Set<string>;
+  nodeByRel: Map<string, DbProjectNode>;
+}
+
+function sha256Buffer(buf: Buffer): string {
+  return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
 interface TerminalSession {
@@ -120,6 +155,11 @@ export function buildSanitizedTerminalEnv(
   clean.HOME = workspaceRoot;
   clean.USERPROFILE = workspaceRoot;
   clean.PWD = workspaceRoot;
+  const cacheRoot = path.join(os.tmpdir(), "anvil-pkg-cache");
+  clean.NPM_CONFIG_CACHE = path.join(cacheRoot, "npm");
+  clean.NPM_CONFIG_UPDATE_NOTIFIER = "false";
+  clean.PIP_CACHE_DIR = path.join(cacheRoot, "pip");
+  clean.PIP_DISABLE_PIP_VERSION_CHECK = "1";
   clean.TERM = "xterm-256color";
   clean.COLORTERM = "truecolor";
   clean.FORCE_COLOR = "1";
@@ -223,13 +263,20 @@ export class TerminalService {
   private io: SocketIOServer;
   private yjs: YjsCollaborationServer;
   private events: TerminalEventsEmitter;
+  private driveService: GoogleDriveService;
   private sandboxes = new Map<string, ProjectSandbox>();
   private terminals = new Map<string, TerminalSession>();
 
-  constructor(io: SocketIOServer, yjs: YjsCollaborationServer, events: TerminalEventsEmitter) {
+  constructor(
+    io: SocketIOServer,
+    yjs: YjsCollaborationServer,
+    events: TerminalEventsEmitter,
+    driveService: GoogleDriveService = googleDriveService
+  ) {
     this.io = io;
     this.yjs = yjs;
     this.events = events;
+    this.driveService = driveService;
   }
 
   private sandboxKey(socketId: string, projectId: string): string {
@@ -260,21 +307,55 @@ export class TerminalService {
       userId,
       rootDir,
       trackedTextFiles: new Set(),
+      trackedBinaryFiles: new Set(),
+      trackedDirs: new Set(),
       syncLock: Promise.resolve(),
     };
     this.sandboxes.set(key, sandbox);
     return sandbox;
   }
 
+  private async pullRemoteDriveIfConnected(projectId: string): Promise<void> {
+    try {
+      const project = await db.getProjectById(projectId);
+      if (!project) return;
+      const root = await resolveWorkspaceDriveRoot(project);
+      if (!root) return;
+      const status = await this.driveService.getPublicStatus();
+      if (!status.connected) return;
+
+      const syncRes = await synchronizeProjectWithWorkspaceDrive({
+        project,
+        getLiveText: (pid, nid, fallback) => this.yjs.getLiveText(pid, nid, fallback),
+        driveService: this.driveService,
+        pullOnly: true,
+        onRemoteTextUpdated: async (nodeId, newText) => {
+          this.yjs.replaceNodeText(projectId, nodeId, newText);
+          await this.yjs.flushNodeDoc(projectId, nodeId);
+        },
+      });
+      if (syncRes.imported > 0) {
+        this.events.emitTreeUpdated(projectId);
+      }
+    } catch (err) {
+      console.warn(
+        "[Anvil Terminal] Remote Drive pull skipped:",
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
   private async materializeWorkspace(
     sandbox: ProjectSandbox
-  ): Promise<{ beforeTextByRel: Map<string, string>; nodeByRel: Map<string, DbProjectNode> }> {
+  ): Promise<SandboxMaterializeSnapshot> {
     return this.withSandboxLock(sandbox, async () => {
       await this.yjs.flushProjectDocs(sandbox.projectId);
       const nodes = await db.listProjectNodes(sandbox.projectId);
       const pathMap = buildNodePathMap(nodes);
 
       const beforeTextByRel = new Map<string, string>();
+      const beforeBinaryHashByRel = new Map<string, string>();
+      const beforeDirPaths = new Set<string>();
       const nodeByRel = new Map<string, DbProjectNode>();
 
       // Create folders first
@@ -290,11 +371,12 @@ export class TerminalService {
         }
         if (isSkippedSyncPath(safeRel)) continue;
         nodeByRel.set(safeRel, node);
+        beforeDirPaths.add(safeRel);
         const absDir = path.join(sandbox.rootDir, ...safeRel.split("/"));
         await fs.mkdir(absDir, { recursive: true });
       }
 
-      // Write text files & missing binary assets
+      // Write text files & binary assets
       for (const node of nodes) {
         if (node.nodeType === "folder") continue;
         const relRaw = pathMap.get(node.id);
@@ -319,38 +401,57 @@ export class TerminalService {
             await fs.writeFile(targetFile, liveText, "utf8");
           }
         } else if (node.nodeType === "binary_asset" && node.storagePath) {
-          const exists = await fs
-            .access(targetFile)
-            .then(() => true)
-            .catch(() => false);
-          if (!exists) {
-            try {
-              const buf = await downloadAssetBuffer(node.storagePath);
+          try {
+            const buf = await downloadAssetBuffer(node.storagePath);
+            beforeBinaryHashByRel.set(safeRel, sha256Buffer(buf));
+            const diskBuf = await fs.readFile(targetFile).catch(() => null);
+            if (!diskBuf || !diskBuf.equals(buf)) {
               await fs.writeFile(targetFile, buf);
-            } catch {
-              // Binary asset unavailable in local emulator/storage; keep shell functional
+            }
+          } catch {
+            const diskBuf = await fs.readFile(targetFile).catch(() => null);
+            if (diskBuf) {
+              beforeBinaryHashByRel.set(safeRel, sha256Buffer(diskBuf));
             }
           }
         }
       }
 
-      // Remove text files previously tracked that were removed in Explorer
+      // Remove files previously tracked that were removed in Explorer/Drive
       for (const oldRel of sandbox.trackedTextFiles) {
         if (!beforeTextByRel.has(oldRel)) {
           const targetFile = path.join(sandbox.rootDir, ...oldRel.split("/"));
           await fs.rm(targetFile, { force: true }).catch(() => undefined);
         }
       }
-      sandbox.trackedTextFiles = new Set(beforeTextByRel.keys());
+      for (const oldBinRel of sandbox.trackedBinaryFiles) {
+        if (!beforeBinaryHashByRel.has(oldBinRel)) {
+          const targetFile = path.join(sandbox.rootDir, ...oldBinRel.split("/"));
+          await fs.rm(targetFile, { force: true }).catch(() => undefined);
+        }
+      }
+      for (const oldDirRel of Array.from(sandbox.trackedDirs).sort((a, b) => b.length - a.length)) {
+        if (!beforeDirPaths.has(oldDirRel)) {
+          const targetDir = path.join(sandbox.rootDir, ...oldDirRel.split("/"));
+          await fs.rm(targetDir, { recursive: true, force: true }).catch(() => undefined);
+        }
+      }
 
-      return { beforeTextByRel, nodeByRel };
+      sandbox.trackedTextFiles = new Set(beforeTextByRel.keys());
+      sandbox.trackedBinaryFiles = new Set(beforeBinaryHashByRel.keys());
+      sandbox.trackedDirs = new Set(beforeDirPaths);
+
+      return { beforeTextByRel, beforeBinaryHashByRel, beforeDirPaths, nodeByRel };
     });
   }
 
-  private async walkWorkspaceTextFiles(
-    rootDir: string
-  ): Promise<{ files: Map<string, string>; dirs: Set<string> }> {
-    const files = new Map<string, string>();
+  private async walkWorkspaceFiles(rootDir: string): Promise<{
+    textFiles: Map<string, string>;
+    binaryFiles: Map<string, { buf: Buffer; hash: string; mime: string }>;
+    dirs: Set<string>;
+  }> {
+    const textFiles = new Map<string, string>();
+    const binaryFiles = new Map<string, { buf: Buffer; hash: string; mime: string }>();
     const dirs = new Set<string>();
     const rootReal = await fs.realpath(rootDir);
 
@@ -381,23 +482,37 @@ export class TerminalService {
           const buf = await fs.readFile(childAbs).catch(() => null);
           if (!buf) continue;
           const check = classifyUploadedFile(entry.name, buf);
-          if (!check.allowed || check.kind !== "text_file") continue;
-          files.set(safeRel, buf.toString("utf8"));
+          if (!check.allowed) continue;
+          if (check.kind === "text_file") {
+            textFiles.set(safeRel, buf.toString("utf8"));
+          } else {
+            binaryFiles.set(safeRel, {
+              buf,
+              hash: sha256Buffer(buf),
+              mime: resolveMimeType(entry.name),
+            });
+          }
         }
       }
     };
 
     await visit(rootReal, "");
-    return { files, dirs };
+    return { textFiles, binaryFiles, dirs };
   }
 
   private async syncWorkspaceToProject(
     sandbox: ProjectSandbox,
-    beforeTextByRel: Map<string, string>
+    beforeSnapshot: SandboxMaterializeSnapshot
   ): Promise<void> {
     await this.withSandboxLock(sandbox, async () => {
-      const { files: diskFiles, dirs: diskDirs } = await this.walkWorkspaceTextFiles(sandbox.rootDir);
-      const currentNodes = await db.listProjectNodes(sandbox.projectId);
+      const { beforeTextByRel, beforeBinaryHashByRel, beforeDirPaths } = beforeSnapshot;
+      const { textFiles: diskFiles, binaryFiles: diskBinaryFiles, dirs: diskDirs } =
+        await this.walkWorkspaceFiles(sandbox.rootDir);
+
+      const project = await db.getProjectById(sandbox.projectId);
+      if (!project) return;
+
+      let currentNodes = await db.listProjectNodes(sandbox.projectId);
       const pathMap = buildNodePathMap(currentNodes);
 
       const nodeByRel = new Map<string, DbProjectNode>();
@@ -413,6 +528,35 @@ export class TerminalService {
 
       let treeChanged = false;
       let filesChanged = false;
+
+      const syncCreatedNodeToDrive = async (nodeId: string, content: Buffer | string | null) => {
+        try {
+          const latestNodes = await db.listProjectNodes(sandbox.projectId);
+          const created = latestNodes.find((n) => sameUuid(n.id, nodeId));
+          if (!created) return;
+          const synced = await syncExplicitNodeCreateToDrive({
+            project,
+            nodes: latestNodes,
+            node: created,
+            content,
+            driveService: this.driveService,
+          });
+          currentNodes = await db.listProjectNodes(sandbox.projectId);
+          const rel = buildNodePathMap(currentNodes).get(synced.id);
+          if (rel) {
+            try {
+              nodeByRel.set(sanitizeProjectRelativePath(rel), synced);
+            } catch {
+              // ignore
+            }
+          }
+        } catch (err) {
+          console.warn(
+            "[Anvil Terminal] Drive create sync warning:",
+            err instanceof Error ? err.message : err
+          );
+        }
+      };
 
       const ensureFolderChain = async (folderRel: string): Promise<string | null> => {
         if (!folderRel) return null;
@@ -452,13 +596,14 @@ export class TerminalService {
             updatedAt: new Date().toISOString(),
           };
           nodeByRel.set(runningPath, created);
+          await syncCreatedNodeToDrive(folderId, null);
           parentId = folderId;
           treeChanged = true;
         }
         return parentId;
       };
 
-      // Create empty new directories created by mkdir
+      // Create directories created by mkdir or downloads
       const sortedDirs = Array.from(diskDirs).sort((a, b) => a.length - b.length);
       for (const d of sortedDirs) {
         if (!nodeByRel.has(d)) {
@@ -466,7 +611,7 @@ export class TerminalService {
         }
       }
 
-      // Create or update files
+      // Create or update text files -> DB + Yjs + Google Drive
       for (const [rel, diskText] of diskFiles) {
         const existing = nodeByRel.get(rel);
         const beforeText = beforeTextByRel.get(rel);
@@ -476,6 +621,18 @@ export class TerminalService {
             await db.updateProjectNodeContent(existing.id, diskText);
             this.yjs.replaceNodeText(sandbox.projectId, existing.id, diskText);
             await this.yjs.flushNodeDoc(sandbox.projectId, existing.id);
+            await syncSavedTextNodeToDrive({
+              projectId: sandbox.projectId,
+              nodeId: existing.id,
+              contentText: diskText,
+              forceOverwrite: true,
+              driveService: this.driveService,
+            }).catch((err) => {
+              console.warn(
+                "[Anvil Terminal] Drive edit sync warning:",
+                err instanceof Error ? err.message : err
+              );
+            });
             filesChanged = true;
           }
         } else {
@@ -496,31 +653,97 @@ export class TerminalService {
             storagePath: null,
             mimeType: resolveMimeType(fileName),
           });
+          await syncCreatedNodeToDrive(nodeId, diskText);
           treeChanged = true;
           filesChanged = true;
         }
       }
 
-      // Remove tracked text files deleted by terminal commands
-      for (const beforeRel of beforeTextByRel.keys()) {
-        if (!diskFiles.has(beforeRel)) {
-          const existing = nodeByRel.get(beforeRel);
-          if (existing && existing.nodeType === "text_file") {
-            const freshNodes = await db.listProjectNodes(sandbox.projectId);
-            if (freshNodes.some((n) => sameUuid(n.id, existing.id))) {
-              await deleteSubtreeFromProject(freshNodes, existing.id, async (n) => {
-                if (n.nodeType === "text_file") {
-                  await this.yjs.dropNodeDoc(sandbox.projectId, n.id);
-                }
-              });
-              treeChanged = true;
-              filesChanged = true;
-            }
+      // Create or update binary assets downloaded/generated in Terminal -> Storage + DB + Google Drive
+      for (const [rel, binInfo] of diskBinaryFiles) {
+        const existing = nodeByRel.get(rel);
+        const beforeHash = beforeBinaryHashByRel.get(rel);
+        if (existing) {
+          if (existing.nodeType === "binary_asset" && beforeHash !== undefined && binInfo.hash !== beforeHash) {
+            const storagePath = `projects/${sandbox.projectId}/assets/${existing.id}/${existing.name}`;
+            await uploadAssetBuffer(storagePath, binInfo.buf, binInfo.mime);
+            await db.updateProjectNodeAsset(existing.id, storagePath, binInfo.mime);
+            await syncExplicitNodeCreateToDrive({
+              project,
+              nodes: await db.listProjectNodes(sandbox.projectId),
+              node: { ...existing, storagePath, mimeType: binInfo.mime },
+              content: binInfo.buf,
+              driveService: this.driveService,
+            }).catch((err) => {
+              console.warn(
+                "[Anvil Terminal] Drive asset update sync warning:",
+                err instanceof Error ? err.message : err
+              );
+            });
+            filesChanged = true;
           }
+        } else {
+          const slashIdx = rel.lastIndexOf("/");
+          const parentDir = slashIdx > -1 ? rel.slice(0, slashIdx) : "";
+          const fileName = slashIdx > -1 ? rel.slice(slashIdx + 1) : rel;
+          const parentId = parentDir ? await ensureFolderChain(parentDir) : null;
+          if (parentDir && !parentId) continue;
+
+          const nodeId = newUuid();
+          const storagePath = `projects/${sandbox.projectId}/assets/${nodeId}/${fileName}`;
+          await uploadAssetBuffer(storagePath, binInfo.buf, binInfo.mime);
+          await db.createProjectNode({
+            id: nodeId,
+            projectId: sandbox.projectId,
+            parentId,
+            name: fileName,
+            nodeType: "binary_asset",
+            contentText: null,
+            storagePath,
+            mimeType: binInfo.mime,
+          });
+          await syncCreatedNodeToDrive(nodeId, binInfo.buf);
+          treeChanged = true;
+          filesChanged = true;
+        }
+      }
+
+      // Delete files and directories removed by terminal commands (rm, rmdir, mv) from DB AND Drive
+      const deletePaths: string[] = [];
+      for (const beforeRel of beforeTextByRel.keys()) {
+        if (!diskFiles.has(beforeRel)) deletePaths.push(beforeRel);
+      }
+      for (const beforeBinRel of beforeBinaryHashByRel.keys()) {
+        if (!diskBinaryFiles.has(beforeBinRel)) deletePaths.push(beforeBinRel);
+      }
+      for (const beforeDirRel of Array.from(beforeDirPaths).sort((a, b) => b.length - a.length)) {
+        if (!diskDirs.has(beforeDirRel)) deletePaths.push(beforeDirRel);
+      }
+
+      for (const delRel of deletePaths) {
+        const existing = nodeByRel.get(delRel);
+        if (!existing) continue;
+        const freshNodes = await db.listProjectNodes(sandbox.projectId);
+        if (freshNodes.some((n) => sameUuid(n.id, existing.id))) {
+          const deleted = await deleteSubtreeFromProject(freshNodes, existing.id, async (n) => {
+            if (n.nodeType === "text_file") {
+              await this.yjs.dropNodeDoc(sandbox.projectId, n.id);
+            }
+          });
+          await syncExplicitNodeDeletesToDrive(deleted, this.driveService).catch((err) => {
+            console.warn(
+              "[Anvil Terminal] Drive delete sync warning:",
+              err instanceof Error ? err.message : err
+            );
+          });
+          treeChanged = true;
+          filesChanged = true;
         }
       }
 
       sandbox.trackedTextFiles = new Set(diskFiles.keys());
+      sandbox.trackedBinaryFiles = new Set(diskBinaryFiles.keys());
+      sandbox.trackedDirs = new Set(diskDirs);
 
       if (treeChanged) {
         this.events.emitTreeUpdated(sandbox.projectId);
@@ -550,6 +773,7 @@ export class TerminalService {
 
     const access = await assertProjectAccess(projectId, user.id);
     const sandbox = await this.ensureSandbox(socketId, projectId, user.id);
+    await this.pullRemoteDriveIfConnected(projectId);
     await this.materializeWorkspace(sandbox);
 
     const existing = this.terminals.get(key);
@@ -582,7 +806,21 @@ export class TerminalService {
     if (!session) {
       return { ok: false, error: "Terminal session is not open." };
     }
-    await assertProjectAccess(session.projectId, session.userId);
+    const access = await assertProjectAccess(session.projectId, session.userId);
+    if (access.workspaceAccess?.role === "viewer") {
+      this.io.to(socketId).emit("terminal:output", {
+        termId: session.termId,
+        data: "Permission denied: workspace viewers have read-only access.\n",
+        stream: "stderr",
+      });
+      this.io.to(socketId).emit("terminal:exit", {
+        termId: session.termId,
+        code: 1,
+        signal: null,
+        cwd: session.relCwd,
+      });
+      return { ok: false, error: "Workspace viewers have read-only access." };
+    }
 
     if (session.runningChild) {
       return { ok: false, error: "A process is already running in this terminal. Press Ctrl+C to stop it." };
@@ -615,7 +853,7 @@ export class TerminalService {
       return { ok: true };
     }
 
-    const { beforeTextByRel } = await this.materializeWorkspace(session.sandbox);
+    const beforeSnapshot = await this.materializeWorkspace(session.sandbox);
 
     // Handle standalone built-in commands cleanly across Windows / macOS / Linux
     if (!SHELL_OPERATOR_PATTERN.test(trimmed)) {
@@ -744,9 +982,9 @@ export class TerminalService {
         session.runningChild = null;
       }
 
-      // Sync newly created/edited/removed text files back to cloud project tree
+      // Sync newly created/edited/removed text & binary files back to cloud project tree and Google Drive
       if (this.terminals.has(this.termKey(socketId, rawTermId))) {
-        await this.syncWorkspaceToProject(session.sandbox, beforeTextByRel).catch(() => undefined);
+        await this.syncWorkspaceToProject(session.sandbox, beforeSnapshot).catch(() => undefined);
       }
       emitExit(code, signal);
     };

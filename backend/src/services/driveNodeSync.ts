@@ -10,6 +10,21 @@ import { downloadAssetBuffer, uploadAssetBuffer } from "./storageService.js";
 import { validateNodeName } from "../utils/filenames.js";
 import { classifyUploadedFile, resolveMimeType } from "../utils/fileTypes.js";
 
+const nodeSyncQueues = new Map<string, Promise<unknown>>();
+
+function enqueueNodeSync<T>(nodeId: string, op: () => Promise<T>): Promise<T> {
+  const key = nodeId.replace(/-/g, "").toLowerCase();
+  const prev = nodeSyncQueues.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(op);
+  nodeSyncQueues.set(key, next);
+  void next.finally(() => {
+    if (nodeSyncQueues.get(key) === next) {
+      nodeSyncQueues.delete(key);
+    }
+  });
+  return next;
+}
+
 /**
  * Resolves the workspace & root Google Drive folder ID for a project if linked.
  */
@@ -62,7 +77,7 @@ async function ensureExplicitDriveParentId(
   return createdFolder.id;
 }
 
-export async function syncExplicitNodeCreateToDrive(input: {
+async function createNodeInDriveUnlocked(input: {
   project: DbProject;
   nodes: DbProjectNode[];
   node: DbProjectNode;
@@ -115,59 +130,94 @@ export async function syncExplicitNodeCreateToDrive(input: {
   };
 }
 
+export async function syncExplicitNodeCreateToDrive(input: {
+  project: DbProject;
+  nodes: DbProjectNode[];
+  node: DbProjectNode;
+  content?: Buffer | string | null;
+  driveService?: GoogleDriveService;
+}): Promise<DbProjectNode> {
+  return enqueueNodeSync(input.node.id, () => createNodeInDriveUnlocked(input));
+}
+
 export async function syncSavedTextNodeToDrive(input: {
   projectId: string;
   nodeId: string;
   contentText: string;
   forceOverwrite?: boolean;
   driveService?: GoogleDriveService;
-}): Promise<{ synced: boolean; conflict?: boolean; error?: string }> {
-  const driveService = input.driveService ?? googleDriveService;
-  const project = await db.getProjectById(input.projectId);
-  if (!project) return { synced: false };
+}): Promise<{ synced: boolean; created?: boolean; conflict?: boolean; error?: string }> {
+  return enqueueNodeSync(input.nodeId, async () => {
+    const driveService = input.driveService ?? googleDriveService;
+    const project = await db.getProjectById(input.projectId);
+    if (!project) return { synced: false };
 
-  const root = await resolveWorkspaceDriveRoot(project);
-  if (!root) return { synced: false };
+    const root = await resolveWorkspaceDriveRoot(project);
+    if (!root) return { synced: false };
 
-  const node = await db.getProjectNodeById(input.nodeId);
-  if (!node || node.nodeType !== "text_file" || !node.googleDriveFileId) {
-    return { synced: false };
-  }
-
-  const status = await driveService.getPublicStatus();
-  if (!status.connected) return { synced: false };
-
-  try {
-    const updated = await driveService.uploadFileContent({
-      name: node.name,
-      parentFolderId: root.folderId,
-      mimeType: node.mimeType,
-      content: input.contentText,
-      existingFileId: node.googleDriveFileId,
-      expectedModifiedTime: node.driveModifiedTime,
-      forceOverwrite: input.forceOverwrite,
-    });
-    await db.updateProjectNodeDriveMeta({
-      id: node.id,
-      googleDriveFileId: updated.id,
-      driveModifiedTime: updated.modifiedTime ?? null,
-      syncStatus: "synced",
-    });
-    return { synced: true };
-  } catch (err) {
-    if (err instanceof GoogleDriveError && err.statusCode === 409) {
-      await db
-        .updateProjectNodeDriveMeta({
-          id: node.id,
-          googleDriveFileId: node.googleDriveFileId,
-          driveModifiedTime: node.driveModifiedTime,
-          syncStatus: "conflict",
-        })
-        .catch(() => undefined);
-      return { synced: false, conflict: true, error: err.message };
+    const node = await db.getProjectNodeById(input.nodeId);
+    if (!node || node.nodeType !== "text_file") {
+      return { synced: false };
     }
-    throw err;
-  }
+
+    const status = await driveService.getPublicStatus();
+    if (!status.connected) return { synced: false };
+
+    if (!node.googleDriveFileId) {
+      const nodes = await db.listProjectNodes(project.id);
+      const created = await createNodeInDriveUnlocked({
+        project,
+        nodes,
+        node,
+        content: input.contentText,
+        driveService,
+      });
+      return { synced: Boolean(created.googleDriveFileId), created: Boolean(created.googleDriveFileId) };
+    }
+
+    try {
+      const updated = await driveService.uploadFileContent({
+        name: node.name,
+        parentFolderId: root.folderId,
+        mimeType: node.mimeType,
+        content: input.contentText,
+        existingFileId: node.googleDriveFileId,
+        expectedModifiedTime: node.driveModifiedTime,
+        forceOverwrite: input.forceOverwrite,
+      });
+      await db.updateProjectNodeDriveMeta({
+        id: node.id,
+        googleDriveFileId: updated.id,
+        driveModifiedTime: updated.modifiedTime ?? null,
+        syncStatus: "synced",
+      });
+      return { synced: true, created: false };
+    } catch (err) {
+      if (err instanceof GoogleDriveError && err.statusCode === 409) {
+        const remoteBuf = await driveService.downloadFileContent(node.googleDriveFileId).catch(() => null);
+        if (remoteBuf && remoteBuf.toString("utf8") === input.contentText) {
+          const remoteMeta = await driveService.getFileMetadata(node.googleDriveFileId).catch(() => null);
+          await db.updateProjectNodeDriveMeta({
+            id: node.id,
+            googleDriveFileId: node.googleDriveFileId,
+            driveModifiedTime: remoteMeta?.modifiedTime ?? node.driveModifiedTime,
+            syncStatus: "synced",
+          });
+          return { synced: true, created: false };
+        }
+        await db
+          .updateProjectNodeDriveMeta({
+            id: node.id,
+            googleDriveFileId: node.googleDriveFileId,
+            driveModifiedTime: node.driveModifiedTime,
+            syncStatus: "conflict",
+          })
+          .catch(() => undefined);
+        return { synced: false, conflict: true, error: err.message };
+      }
+      throw err;
+    }
+  });
 }
 
 export async function syncExplicitNodeRenameOrMoveToDrive(input: {
@@ -178,45 +228,47 @@ export async function syncExplicitNodeRenameOrMoveToDrive(input: {
   nextName: string;
   driveService?: GoogleDriveService;
 }): Promise<void> {
-  const driveService = input.driveService ?? googleDriveService;
-  if (!input.target.googleDriveFileId) return;
+  return enqueueNodeSync(input.target.id, async () => {
+    const driveService = input.driveService ?? googleDriveService;
+    if (!input.target.googleDriveFileId) return;
 
-  const root = await resolveWorkspaceDriveRoot(input.project);
-  if (!root) return;
+    const root = await resolveWorkspaceDriveRoot(input.project);
+    if (!root) return;
 
-  const status = await driveService.getPublicStatus();
-  if (!status.connected) return;
+    const status = await driveService.getPublicStatus();
+    if (!status.connected) return;
 
-  const prevParentDriveId = input.target.parentId
-    ? input.nodes.find((n) => sameUuid(n.id, input.target.parentId))?.googleDriveFileId ?? root.folderId
-    : root.folderId;
+    const prevParentDriveId = input.target.parentId
+      ? input.nodes.find((n) => sameUuid(n.id, input.target.parentId))?.googleDriveFileId ?? root.folderId
+      : root.folderId;
 
-  const nextParentDriveId = await ensureExplicitDriveParentId(
-    input.project,
-    root.folderId,
-    input.nodes,
-    input.nextParentId,
-    driveService
-  );
+    const nextParentDriveId = await ensureExplicitDriveParentId(
+      input.project,
+      root.folderId,
+      input.nodes,
+      input.nextParentId,
+      driveService
+    );
 
-  const patch: { name?: string; addParents?: string; removeParents?: string } = {};
-  if (input.nextName !== input.target.name) {
-    patch.name = input.nextName;
-  }
-  if (nextParentDriveId !== prevParentDriveId) {
-    patch.addParents = nextParentDriveId;
-    patch.removeParents = prevParentDriveId;
-  }
+    const patch: { name?: string; addParents?: string; removeParents?: string } = {};
+    if (input.nextName !== input.target.name) {
+      patch.name = input.nextName;
+    }
+    if (nextParentDriveId !== prevParentDriveId) {
+      patch.addParents = nextParentDriveId;
+      patch.removeParents = prevParentDriveId;
+    }
 
-  if (Object.keys(patch).length > 0) {
-    const updated = await driveService.renameOrMoveItem(input.target.googleDriveFileId, patch);
-    await db.updateProjectNodeDriveMeta({
-      id: input.target.id,
-      googleDriveFileId: updated.id,
-      driveModifiedTime: updated.modifiedTime ?? null,
-      syncStatus: "synced",
-    });
-  }
+    if (Object.keys(patch).length > 0) {
+      const updated = await driveService.renameOrMoveItem(input.target.googleDriveFileId, patch);
+      await db.updateProjectNodeDriveMeta({
+        id: input.target.id,
+        googleDriveFileId: updated.id,
+        driveModifiedTime: updated.modifiedTime ?? null,
+        syncStatus: "synced",
+      });
+    }
+  });
 }
 
 export async function syncExplicitNodeDeletesToDrive(
@@ -241,6 +293,9 @@ export async function synchronizeProjectWithWorkspaceDrive(input: {
   project: DbProject;
   getLiveText: (projectId: string, nodeId: string, fallback: string | null) => string;
   driveService?: GoogleDriveService;
+  pullOnly?: boolean;
+  resolution?: "push_local" | "pull_remote";
+  onRemoteTextUpdated?: (nodeId: string, newText: string) => Promise<void> | void;
 }): Promise<{
   uploaded: number;
   imported: number;
@@ -257,55 +312,88 @@ export async function synchronizeProjectWithWorkspaceDrive(input: {
     throw new GoogleDriveError("Google Drive is not connected.", 412);
   }
 
-  const nodes = await db.listProjectNodes(input.project.id);
+  let nodes = await db.listProjectNodes(input.project.id);
   const pathMap = buildNodePathMap(nodes);
   const conflicts: Array<{ nodeId: string; path: string; reason: string }> = [];
   let uploaded = 0;
   let imported = 0;
 
-  // 1. Push tracked local changes to Google Drive with conflict detection
-  for (const node of nodes) {
-    if (!node.googleDriveFileId || node.nodeType === "folder") continue;
-    try {
-      const content =
-        node.nodeType === "text_file"
-          ? input.getLiveText(input.project.id, node.id, node.contentText)
-          : node.storagePath
-          ? await downloadAssetBuffer(node.storagePath)
-          : Buffer.alloc(0);
+  // 1. Push tracked & local project files to Google Drive (skip if pullOnly / pull_remote resolution)
+  if (!input.pullOnly && input.resolution !== "pull_remote") {
+    for (const node of nodes) {
+      if (node.nodeType === "folder") {
+        if (!node.googleDriveFileId) {
+          await syncExplicitNodeCreateToDrive({
+            project: input.project,
+            nodes,
+            node,
+            content: null,
+            driveService,
+          });
+          nodes = await db.listProjectNodes(input.project.id);
+        }
+        continue;
+      }
 
-      const updated = await driveService.uploadFileContent({
-        name: node.name,
-        parentFolderId: root.folderId,
-        mimeType: node.mimeType,
-        content,
-        existingFileId: node.googleDriveFileId,
-        expectedModifiedTime: node.driveModifiedTime,
-      });
-      await db.updateProjectNodeDriveMeta({
-        id: node.id,
-        googleDriveFileId: updated.id,
-        driveModifiedTime: updated.modifiedTime ?? null,
-        syncStatus: "synced",
-      });
-      uploaded += 1;
-    } catch (err) {
-      if (err instanceof GoogleDriveError && err.statusCode === 409) {
-        conflicts.push({
-          nodeId: node.id,
-          path: pathMap.get(node.id) ?? node.name,
-          reason: err.message,
-        });
-        await db
-          .updateProjectNodeDriveMeta({
-            id: node.id,
-            googleDriveFileId: node.googleDriveFileId,
-            driveModifiedTime: node.driveModifiedTime,
-            syncStatus: "conflict",
+      try {
+        const content =
+          node.nodeType === "text_file"
+            ? input.getLiveText(input.project.id, node.id, node.contentText)
+            : node.storagePath
+            ? await downloadAssetBuffer(node.storagePath)
+            : Buffer.alloc(0);
+
+        if (!node.googleDriveFileId) {
+          const synced = await syncExplicitNodeCreateToDrive({
+            project: input.project,
+            nodes,
+            node,
+            content,
+            driveService,
+          });
+          if (synced.googleDriveFileId) {
+            uploaded += 1;
+            nodes = await db.listProjectNodes(input.project.id);
+          }
+          continue;
+        }
+
+        const updated = await enqueueNodeSync(node.id, () =>
+          driveService.uploadFileContent({
+            name: node.name,
+            parentFolderId: root.folderId,
+            mimeType: node.mimeType,
+            content,
+            existingFileId: node.googleDriveFileId,
+            expectedModifiedTime: node.driveModifiedTime,
+            forceOverwrite: input.resolution === "push_local",
           })
-          .catch(() => undefined);
-      } else {
-        throw err;
+        );
+        await db.updateProjectNodeDriveMeta({
+          id: node.id,
+          googleDriveFileId: updated.id,
+          driveModifiedTime: updated.modifiedTime ?? null,
+          syncStatus: "synced",
+        });
+        uploaded += 1;
+      } catch (err) {
+        if (err instanceof GoogleDriveError && err.statusCode === 409) {
+          conflicts.push({
+            nodeId: node.id,
+            path: pathMap.get(node.id) ?? node.name,
+            reason: err.message,
+          });
+          await db
+            .updateProjectNodeDriveMeta({
+              id: node.id,
+              googleDriveFileId: node.googleDriveFileId,
+              driveModifiedTime: node.driveModifiedTime,
+              syncStatus: "conflict",
+            })
+            .catch(() => undefined);
+        } else {
+          throw err;
+        }
       }
     }
   }
@@ -372,6 +460,43 @@ export async function synchronizeProjectWithWorkspaceDrive(input: {
       }
 
       if (existing) {
+        const shouldPullRemote =
+          input.resolution === "pull_remote" ||
+          (remote.modifiedTime &&
+            remote.modifiedTime !== existing.driveModifiedTime &&
+            existing.syncStatus !== "conflict");
+
+        if (shouldPullRemote) {
+          const buf = await driveService.downloadFileContent(remote.id);
+          if (existing.nodeType === "text_file") {
+            const nextText = buf.toString("utf8");
+            if (nextText !== (existing.contentText ?? "")) {
+              await db.updateProjectNodeContent(existing.id, nextText);
+              await input.onRemoteTextUpdated?.(existing.id, nextText);
+              imported += 1;
+            }
+            await db.updateProjectNodeDriveMeta({
+              id: existing.id,
+              googleDriveFileId: remote.id,
+              driveModifiedTime: remote.modifiedTime ?? null,
+              syncStatus: "synced",
+            });
+          } else if (existing.nodeType === "binary_asset") {
+            const mime = resolveMimeType(existing.name, remote.mimeType);
+            const storagePath =
+              existing.storagePath ??
+              `projects/${input.project.id}/assets/${existing.id}/${existing.name}`;
+            await uploadAssetBuffer(storagePath, buf, mime);
+            await db.updateProjectNodeAsset(existing.id, storagePath, mime);
+            await db.updateProjectNodeDriveMeta({
+              id: existing.id,
+              googleDriveFileId: remote.id,
+              driveModifiedTime: remote.modifiedTime ?? null,
+              syncStatus: "synced",
+            });
+            imported += 1;
+          }
+        }
         continue;
       }
 

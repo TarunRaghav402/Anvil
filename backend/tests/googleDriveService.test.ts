@@ -253,6 +253,7 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
     updateProjectNodeDriveMeta: db.updateProjectNodeDriveMeta,
     updateProjectNodeMeta: db.updateProjectNodeMeta,
     deleteProjectNode: db.deleteProjectNode,
+    listProjectComments: db.listProjectComments,
     getUserByUsername: db.getUserByUsername,
     getUserByEmail: db.getUserByEmail,
     getActiveSessionForProject: db.getActiveSessionForProject,
@@ -428,6 +429,7 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
   db.deleteProjectNode = async (id) => {
     nodes.delete(id);
   };
+  db.listProjectComments = async () => [];
 
   // Simulated Google Drive Server state
   const driveFiles = new Map<
@@ -465,7 +467,7 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
           const fileId = matchPatch[1]!;
           const existing = driveFiles.get(fileId)!;
           existing.content = bodyRaw;
-          existing.modifiedTime = `2026-11-28T12:00:0${++driveSeq}.000Z`;
+          existing.modifiedTime = new Date(Date.UTC(2026, 10, 28, 12, 0, ++driveSeq)).toISOString();
           return new Response(
             JSON.stringify({
               id: existing.id,
@@ -483,12 +485,14 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
         const sections = bodyRaw.split(`--${boundary}`);
         const metaPart = sections.find((s) => s.includes("application/json")) ?? "";
         const mediaPart = sections[sections.length - 2] ?? "";
-        const metaJson = JSON.parse(metaPart.split(/\r?\n\r?\n/).slice(1).join("\r\n\r\n").trim()) as {
+        const metaSep = metaPart.indexOf("\r\n\r\n");
+        const mediaSep = mediaPart.indexOf("\r\n\r\n");
+        const metaJson = JSON.parse(metaPart.slice(metaSep + 4).trim()) as {
           name?: string;
           mimeType?: string;
           parents?: string[];
         };
-        const mediaContent = mediaPart.split(/\r?\n\r?\n/).slice(1).join("\r\n\r\n").replace(/\r?\n$/, "");
+        const mediaContent = mediaPart.slice(mediaSep + 4, -2);
 
         const newId = `drive-file-${++driveSeq}`;
         const rec = {
@@ -497,7 +501,7 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
           mimeType: metaJson.mimeType ?? "text/plain",
           parents: metaJson.parents,
           content: mediaContent,
-          modifiedTime: `2026-11-28T12:00:0${driveSeq}.000Z`,
+          modifiedTime: new Date(Date.UTC(2026, 10, 28, 12, 0, driveSeq)).toISOString(),
         };
         driveFiles.set(newId, rec);
         return new Response(JSON.stringify(rec), { status: 200 });
@@ -509,15 +513,32 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
         if (method === "GET" && idMatch) {
           const item = driveFiles.get(idMatch[1]!);
           if (!item) return new Response(JSON.stringify({ error: { message: "Not found" } }), { status: 404 });
+          if (u.searchParams.get("alt") === "media") {
+            return new Response(item.content ?? "", { status: 200 });
+          }
           return new Response(JSON.stringify(item), { status: 200 });
+        }
+        if (method === "GET" && !idMatch) {
+          const q = u.searchParams.get("q") ?? "";
+          const parentMatch = q.match(/'([^']+)'\s+in\s+parents/);
+          const files = Array.from(driveFiles.values()).filter((f) => {
+            if (f.trashed) return false;
+            if (parentMatch && !f.parents?.includes(parentMatch[1]!)) return false;
+            return true;
+          });
+          return new Response(JSON.stringify({ files }), { status: 200 });
         }
         if (method === "PATCH" && idMatch) {
           const item = driveFiles.get(idMatch[1]!)!;
           const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
           if (typeof body.name === "string") item.name = body.name;
           if (body.trashed === true) item.trashed = true;
-          item.modifiedTime = `2026-11-28T12:00:0${++driveSeq}.000Z`;
+          item.modifiedTime = new Date(Date.UTC(2026, 10, 28, 12, 0, ++driveSeq)).toISOString();
           return new Response(JSON.stringify(item), { status: 200 });
+        }
+        if (method === "DELETE" && idMatch) {
+          driveFiles.delete(idMatch[1]!);
+          return new Response(null, { status: 204 });
         }
         if (method === "POST") {
           const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -531,7 +552,7 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
             name: body.name,
             mimeType: body.mimeType,
             parents: body.parents,
-            modifiedTime: `2026-11-28T12:00:0${driveSeq}.000Z`,
+            modifiedTime: new Date(Date.UTC(2026, 10, 28, 12, 0, driveSeq)).toISOString(),
           };
           driveFiles.set(newId, rec);
           return new Response(JSON.stringify(rec), { status: 200 });
@@ -655,8 +676,23 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
   assert.equal(syncBody.driveSyncedCount, 1);
   assert.equal(driveFiles.get(createdNode.googleDriveFileId!)!.content, "v2 updated content from Anvil");
 
-  // Conflict detection when remote Drive was edited externally
+  // Identical-content timestamp drift auto-recovers instead of trapping in conflict
   driveFiles.get(createdNode.googleDriveFileId!)!.modifiedTime = "2099-01-01T00:00:00.000Z";
+  const recoveredSyncRes = await fetch(`${baseUrl}/api/projects/${project.id}/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nodeId: createdNode.id }),
+  });
+  const recoveredBody = (await recoveredSyncRes.json()) as {
+    synced: boolean;
+    conflicts: Array<{ nodeId: string; name: string }>;
+  };
+  assert.equal(recoveredBody.synced, true);
+  assert.equal(recoveredBody.conflicts.length, 0);
+
+  // Conflict detection when remote Drive content differs externally
+  driveFiles.get(createdNode.googleDriveFileId!)!.content = "v2 remote external edit";
+  driveFiles.get(createdNode.googleDriveFileId!)!.modifiedTime = "2099-01-02T00:00:00.000Z";
   const conflictSyncRes = await fetch(`${baseUrl}/api/projects/${project.id}/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -725,7 +761,55 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
       }),
       true
     );
+    assert.equal(
+      isServerAdminUser(
+        {
+          username: "master",
+          email: "stale-alias@example.com",
+          planTier: "free",
+        },
+        ADMIN_EMAILS[0]!
+      ),
+      true
+    );
   }
+
+  // Saving an existing unlinked project template file (e.g. index.html / main.py) creates & syncs it to Drive
+  const templateHtml = Array.from(nodes.values()).find(
+    (n) => n.projectId === project.id && n.name === "index.html"
+  );
+  assert.ok(templateHtml);
+  assert.equal(templateHtml.googleDriveFileId, null);
+  await db.updateProjectNodeContent(templateHtml.id, "<html><body>Edited Starter</body></html>");
+  const starterSyncRes = await fetch(`${baseUrl}/api/projects/${project.id}/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nodeId: templateHtml.id }),
+  });
+  assert.equal(starterSyncRes.status, 200);
+  const starterSyncBody = (await starterSyncRes.json()) as { synced: boolean; driveSyncedCount: number };
+  assert.equal(starterSyncBody.synced, true);
+  assert.ok(templateHtml.googleDriveFileId);
+  assert.equal(
+    driveFiles.get(templateHtml.googleDriveFileId!)!.content,
+    "<html><body>Edited Starter</body></html>"
+  );
+
+  // Rename and delete sync to Google Drive cleanly
+  const renameFileRes = await fetch(`${baseUrl}/api/projects/${project.id}/nodes/${templateHtml.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "app.html" }),
+  });
+  assert.equal(renameFileRes.status, 200);
+  assert.equal(driveFiles.get(templateHtml.googleDriveFileId!)!.name, "app.html");
+
+  const deletedDriveId = templateHtml.googleDriveFileId!;
+  const delFileRes = await fetch(`${baseUrl}/api/projects/${project.id}/nodes/${templateHtml.id}`, {
+    method: "DELETE",
+  });
+  assert.equal(delFileRes.status, 200);
+  assert.equal(driveFiles.has(deletedDriveId), false);
 
   // Switch to viewer -> can read files, blocked (403) from creating/modifying
   activeUserId = "viewer-3";
@@ -738,8 +822,57 @@ test("Workspace creation, project creation, explicit file create/edit/sync, rena
   });
   assert.equal(viewerWrite.status, 403);
 
-  // Rename workspace safely renames the Drive folder; deleting workspace preserves Drive contents
+  // Conflict reconciliation via Drive Sync (push_local & pull_remote)
   activeUserId = "admin-1";
+  const resolvePushRes = await fetch(`${baseUrl}/api/projects/${project.id}/drive/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resolution: "push_local" }),
+  });
+  assert.equal(resolvePushRes.status, 200);
+  const resolvePushBody = (await resolvePushRes.json()) as {
+    uploaded: number;
+    imported: number;
+    conflicts: Array<{ nodeId: string; path: string; reason: string }>;
+  };
+  assert.equal(resolvePushBody.conflicts.length, 0);
+  assert.equal(resolvePushBody.uploaded >= 1, true);
+  assert.equal(driveFiles.get(createdNode.googleDriveFileId!)!.content, "v2 updated content from Anvil");
+  assert.equal((await db.getProjectNodeById(createdNode.id))!.syncStatus, "synced");
+
+  driveFiles.get(createdNode.googleDriveFileId!)!.content = "v3 edited in Google Drive";
+  driveFiles.get(createdNode.googleDriveFileId!)!.modifiedTime = "2099-02-01T00:00:00.000Z";
+  const conflictSyncRes2 = await fetch(`${baseUrl}/api/projects/${project.id}/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nodeId: createdNode.id }),
+  });
+  const conflictBody2 = (await conflictSyncRes2.json()) as {
+    synced: boolean;
+    conflicts: Array<{ nodeId: string }>;
+  };
+  assert.equal(conflictBody2.synced, false);
+  assert.equal(conflictBody2.conflicts.length, 1);
+
+  const resolvePullRes = await fetch(`${baseUrl}/api/projects/${project.id}/drive/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resolution: "pull_remote" }),
+  });
+  assert.equal(resolvePullRes.status, 200);
+  const resolvePullBody = (await resolvePullRes.json()) as {
+    uploaded: number;
+    imported: number;
+    conflicts: Array<{ nodeId: string; path: string; reason: string }>;
+  };
+  assert.equal(resolvePullBody.conflicts.length, 0);
+  assert.equal(resolvePullBody.imported >= 1, true);
+  const updatedLocalNode = (await db.getProjectNodeById(createdNode.id))!;
+  assert.equal(updatedLocalNode.contentText, "v3 edited in Google Drive");
+  assert.equal(updatedLocalNode.syncStatus, "synced");
+  assert.equal(updatedLocalNode.driveModifiedTime, "2099-02-01T00:00:00.000Z");
+
+  // Rename workspace safely renames the Drive folder; deleting workspace preserves Drive contents
   const renameRes = await fetch(`${baseUrl}/api/workspaces/${workspace.id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

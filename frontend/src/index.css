@@ -448,6 +448,10 @@ pre,
     transform: translateY(0.5px) scale(0.985);
   }
 
+  .ide-btn:disabled {
+    cursor: not-allowed;
+  }
+
   .ide-btn:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.45);

@@ -445,12 +445,23 @@ export const api = {
     });
   },
 
-  syncProjectDrive(projectId: string): Promise<{
+  syncProjectDrive(
+    projectId: string,
+    resolution?: "push_local" | "pull_remote"
+  ): Promise<{
     uploaded: number;
     imported: number;
     conflicts: Array<{ nodeId: string; path: string; reason: string }>;
   }> {
-    return request(`/api/projects/${projectId}/drive/sync`, { method: "POST" }, true, 120_000);
+    return request(
+      `/api/projects/${projectId}/drive/sync`,
+      {
+        method: "POST",
+        body: resolution ? JSON.stringify({ resolution }) : undefined,
+      },
+      true,
+      120_000
+    );
   },
 
   getNodeRevisions(

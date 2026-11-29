@@ -395,7 +395,13 @@ export class GoogleDriveService {
   async getPublicStatus(includeAdminMeta = false): Promise<GoogleDrivePublicStatus> {
     const cfg = this.getConfig();
     const configured = Boolean(cfg.clientId && cfg.clientSecret);
-    const stored = await this.store.getConnection().catch(() => null);
+    const stored = await this.store.getConnection().catch((err) => {
+      console.warn(
+        "[Anvil GoogleDrive] Failed reading persisted Drive connection:",
+        err instanceof Error ? err.message : err
+      );
+      return null;
+    });
     const connected = Boolean(
       cfg.enabledMode !== "false" &&
         configured &&

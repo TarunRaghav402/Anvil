@@ -95,18 +95,23 @@ export async function requireVerifiedUser(
 }
 
 export function isServerAdminUser(user: Pick<DbUser, "username" | "email" | "planTier">, authEmail?: string): boolean {
-  const tier = resolveUserPlanTier(
-    {
-      username: user.username,
-      email: user.email || authEmail,
-    },
-    user.planTier,
-    {
-      adminEmails: [...ADMIN_EMAILS, ...env.ADMIN_EMAILS],
-      trustAdminTier: false,
+  const effectiveAdmins = [...ADMIN_EMAILS, ...env.ADMIN_EMAILS];
+  const candidateEmails = [authEmail, user.email]
+    .map((e) => e?.trim().toLowerCase())
+    .filter((e): e is string => Boolean(e));
+
+  for (const email of candidateEmails) {
+    if (
+      resolveUserPlanTier(
+        { username: user.username, email },
+        user.planTier,
+        { adminEmails: effectiveAdmins, trustAdminTier: false }
+      ) === "admin"
+    ) {
+      return true;
     }
-  );
-  return tier === "admin";
+  }
+  return false;
 }
 
 export function requireAdminUser(req: Request, res: Response, next: NextFunction): void {

@@ -42,12 +42,18 @@ const yjsServer = new YjsCollaborationServer((projectId, nodeId, savedText) => {
       nodeId,
       contentText: savedText,
       driveService: googleDriveService,
-    }).catch((err) => {
-      console.warn(
-        `[${APP_NAME}] Google Drive save-sync warning:`,
-        err instanceof Error ? err.message : err
-      );
-    });
+    })
+      .then((res) => {
+        if (res.created) {
+          sessionManager.emitTreeUpdated(projectId);
+        }
+      })
+      .catch((err) => {
+        console.warn(
+          `[${APP_NAME}] Google Drive save-sync warning:`,
+          err instanceof Error ? err.message : err
+        );
+      });
   }
 });
 

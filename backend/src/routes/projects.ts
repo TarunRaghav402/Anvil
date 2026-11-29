@@ -795,19 +795,23 @@ export function createProjectsRouter(
       const targetNodeId = parsed.success ? parsed.data.nodeId : undefined;
       const forceOverwrite = parsed.success ? parsed.data.forceOverwrite : false;
 
-      await yjs.flushProjectDocs(projectId);
+      const flushedNodeIds = await yjs.flushProjectDocs(projectId);
+      const flushedSet = new Set(flushedNodeIds.map((id) => id.replace(/-/g, "").toLowerCase()));
 
       const allNodes = await db.listProjectNodes(projectId);
-      const trackedTextNodes = allNodes.filter(
-        (n) =>
-          n.nodeType === "text_file" &&
-          Boolean(n.googleDriveFileId) &&
-          (!targetNodeId || sameUuid(n.id, targetNodeId))
-      );
+      const targetTextNodes = allNodes.filter((n) => {
+        if (n.nodeType !== "text_file") return false;
+        const isFlushed = flushedSet.has(n.id.replace(/-/g, "").toLowerCase());
+        if (targetNodeId) {
+          return sameUuid(n.id, targetNodeId) || isFlushed;
+        }
+        return true;
+      });
 
       let driveSyncedCount = 0;
+      let treeCreatedInDrive = false;
       const conflicts: Array<{ nodeId: string; name: string; error: string }> = [];
-      for (const node of trackedTextNodes) {
+      for (const node of targetTextNodes) {
         const liveContent = yjs.getLiveText(projectId, node.id, node.contentText);
         const syncRes = await syncSavedTextNodeToDrive({
           projectId,
@@ -818,6 +822,9 @@ export function createProjectsRouter(
         });
         if (syncRes.synced) {
           driveSyncedCount += 1;
+          if (syncRes.created) {
+            treeCreatedInDrive = true;
+          }
         } else if (syncRes.conflict) {
           conflicts.push({
             nodeId: node.id,
@@ -827,6 +834,9 @@ export function createProjectsRouter(
         }
       }
 
+      if (treeCreatedInDrive) {
+        sessions.emitTreeUpdated(projectId);
+      }
       sessions.schedulePreviewReload(projectId, "manual-save");
       res.json({
         synced: conflicts.length === 0,
@@ -847,14 +857,27 @@ export function createProjectsRouter(
   router.post("/:projectId/drive/sync", requireProjectMember, requireProjectEditor, async (req, res, next) => {
     try {
       const projectId = req.params.projectId!;
+      const bodySchema = z.object({
+        resolution: z.enum(["push_local", "pull_remote"]).optional(),
+      });
+      const parsed = bodySchema.safeParse(req.body ?? {});
+      const resolution = parsed.success ? parsed.data.resolution : undefined;
+
       await yjs.flushProjectDocs(projectId);
       const result = await synchronizeProjectWithWorkspaceDrive({
         project: req.projectAccess!.project,
         getLiveText: (pid, nid, fallback) => yjs.getLiveText(pid, nid, fallback),
         driveService,
+        resolution,
+        onRemoteTextUpdated: async (nodeId, newText) => {
+          yjs.replaceNodeText(projectId, nodeId, newText);
+          await yjs.flushNodeDoc(projectId, nodeId);
+        },
       });
-      if (result.imported > 0) {
+      if (result.imported > 0 || result.uploaded > 0) {
         sessions.emitTreeUpdated(projectId);
+      }
+      if (result.imported > 0) {
         sessions.schedulePreviewReload(projectId, "drive-sync");
       }
       res.json(result);
