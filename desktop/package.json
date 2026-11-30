@@ -1,6 +1,6 @@
 {
   "name": "anvil-desktop",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "private": true,
   "description": "Anvil — Cross-platform desktop application and local agent",
   "author": "Anvil Team <team@anvil.dev>",
