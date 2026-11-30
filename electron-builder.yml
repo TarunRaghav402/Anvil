@@ -12,7 +12,6 @@ files:
   - desktop/package.json
   - desktop/dist/**/*
   - frontend/dist/**/*
-  - node_modules/electron-updater/**/*
 
 publish:
   provider: github

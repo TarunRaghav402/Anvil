@@ -1,22 +1,39 @@
 import { app, BrowserWindow } from "electron";
-import { autoUpdater, UpdateInfo } from "electron-updater";
+import type { AppUpdater, UpdateInfo } from "electron-updater";
 import {
   UpdateInfoPayload,
   UpdateProgressPayload,
   UpdateStatus,
 } from "../shared/desktopTypes";
 
+function getAutoUpdater(): AppUpdater | null {
+  try {
+    // Dynamically require electron-updater with graceful fallback
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require("electron-updater");
+    return mod?.autoUpdater || null;
+  } catch (err) {
+    console.warn("[Anvil AutoUpdater] electron-updater module not available:", err);
+    return null;
+  }
+}
+
 export class AutoUpdateManager {
   private currentStatus: UpdateStatus = "idle";
   private latestInfo?: UpdateInfoPayload;
   private lastError?: string;
   private mainWindow: BrowserWindow | null = null;
+  private updater: AppUpdater | null = null;
 
   constructor() {
-    autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = true;
-
-    this.setupListeners();
+    this.updater = getAutoUpdater();
+    if (this.updater) {
+      this.updater.autoDownload = false;
+      this.updater.autoInstallOnAppQuit = true;
+      this.setupListeners();
+    } else {
+      this.currentStatus = "not-available";
+    }
   }
 
   public setMainWindow(window: BrowserWindow | null): void {
@@ -44,11 +61,13 @@ export class AutoUpdateManager {
   }
 
   private setupListeners(): void {
-    autoUpdater.on("checking-for-update", () => {
+    if (!this.updater) return;
+
+    this.updater.on("checking-for-update", () => {
       this.emitStatus("checking");
     });
 
-    autoUpdater.on("update-available", (info: UpdateInfo) => {
+    this.updater.on("update-available", (info: UpdateInfo) => {
       const payload: UpdateInfoPayload = {
         version: info.version,
         releaseDate: info.releaseDate,
@@ -57,7 +76,7 @@ export class AutoUpdateManager {
       this.emitStatus("available", payload);
     });
 
-    autoUpdater.on("update-not-available", (info: UpdateInfo) => {
+    this.updater.on("update-not-available", (info: UpdateInfo) => {
       const payload: UpdateInfoPayload = {
         version: info.version,
         releaseDate: info.releaseDate,
@@ -65,11 +84,11 @@ export class AutoUpdateManager {
       this.emitStatus("not-available", payload);
     });
 
-    autoUpdater.on("error", (err: Error) => {
+    this.updater.on("error", (err: Error) => {
       this.emitStatus("error", undefined, err.message);
     });
 
-    autoUpdater.on("download-progress", (progressObj) => {
+    this.updater.on("download-progress", (progressObj) => {
       this.emitStatus("downloading");
       this.emitProgress({
         percent: Math.round(progressObj.percent),
@@ -79,7 +98,7 @@ export class AutoUpdateManager {
       });
     });
 
-    autoUpdater.on("update-downloaded", (info: UpdateInfo) => {
+    this.updater.on("update-downloaded", (info: UpdateInfo) => {
       const payload: UpdateInfoPayload = {
         version: info.version,
         releaseDate: info.releaseDate,
@@ -108,9 +127,22 @@ export class AutoUpdateManager {
       };
     }
 
+    if (!this.updater) {
+      const fallbackPayload: UpdateInfoPayload = {
+        version: app.getVersion() || "1.0.0",
+        releaseNotes: "Automatic updates module not initialized.",
+      };
+      this.emitStatus("not-available", fallbackPayload);
+      return {
+        ok: true,
+        status: "not-available",
+        info: fallbackPayload,
+      };
+    }
+
     try {
       this.emitStatus("checking");
-      const checkResult = await autoUpdater.checkForUpdates();
+      const checkResult = await this.updater.checkForUpdates();
       if (!checkResult) {
         return { ok: true, status: this.currentStatus, info: this.latestInfo };
       }
@@ -128,11 +160,11 @@ export class AutoUpdateManager {
   }
 
   public async downloadUpdate(): Promise<boolean> {
-    if (!app.isPackaged) {
+    if (!app.isPackaged || !this.updater) {
       return false;
     }
     try {
-      await autoUpdater.downloadUpdate();
+      await this.updater.downloadUpdate();
       return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -142,8 +174,8 @@ export class AutoUpdateManager {
   }
 
   public quitAndInstall(): void {
-    if (!app.isPackaged) return;
-    autoUpdater.quitAndInstall(false, true);
+    if (!app.isPackaged || !this.updater) return;
+    this.updater.quitAndInstall(false, true);
   }
 
   public getStatus(): { status: UpdateStatus; info?: UpdateInfoPayload; error?: string } {
