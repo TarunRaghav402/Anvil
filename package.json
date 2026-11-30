@@ -1,6 +1,6 @@
 {
   "name": "anvil",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "private": true,
   "description": "Anvil — real-time collaborative cloud IDE and project workspace styled after VS Code",
   "author": "Anvil Team <team@anvil.dev>",
