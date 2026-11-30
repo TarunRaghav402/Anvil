@@ -75,7 +75,11 @@ export function registerCustomProtocol(rendererDistDir: string): void {
           "style-src 'self' 'unsafe-inline' anvil:; " +
           "img-src 'self' data: blob: anvil: https:; " +
           "font-src 'self' data: anvil:; " +
-          "connect-src 'self' anvil: https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; " +
+          "connect-src 'self' anvil: https: wss: " +
+            "https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com " +
+            "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com " +
+            "https://firebasestorage.googleapis.com wss://*.firebaseio.com " +
+            "http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; " +
           "frame-src 'self' anvil: http://localhost:* http://127.0.0.1:* https:; " +
           "media-src 'self' data: blob: anvil:;"
       );

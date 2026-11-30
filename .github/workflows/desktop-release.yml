@@ -33,7 +33,29 @@ jobs:
         run: npm ci
 
       - name: Prepare environment file
-        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_WS_URL: ${{ secrets.VITE_WS_URL }}
+          VITE_USE_EMULATORS: ${{ secrets.VITE_USE_EMULATORS }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            let env = fs.readFileSync('.env.example', 'utf8');
+            const keys = ['VITE_API_URL','VITE_WS_URL','VITE_USE_EMULATORS','VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_APP_ID'];
+            if (process.env.VITE_FIREBASE_API_KEY && !process.env.VITE_USE_EMULATORS) {
+              process.env.VITE_USE_EMULATORS = 'false';
+            }
+            for (const k of keys) {
+              const v = process.env[k];
+              if (v) env = env.replace(new RegExp('^' + k + '=.*$', 'm'), k + '=' + v);
+            }
+            fs.writeFileSync('.env', env);
+          "
 
       - name: Lint workspace
         run: npm run lint
@@ -83,7 +105,29 @@ jobs:
         run: npm ci
 
       - name: Prepare environment file
-        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_WS_URL: ${{ secrets.VITE_WS_URL }}
+          VITE_USE_EMULATORS: ${{ secrets.VITE_USE_EMULATORS }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            let env = fs.readFileSync('.env.example', 'utf8');
+            const keys = ['VITE_API_URL','VITE_WS_URL','VITE_USE_EMULATORS','VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_APP_ID'];
+            if (process.env.VITE_FIREBASE_API_KEY && !process.env.VITE_USE_EMULATORS) {
+              process.env.VITE_USE_EMULATORS = 'false';
+            }
+            for (const k of keys) {
+              const v = process.env[k];
+              if (v) env = env.replace(new RegExp('^' + k + '=.*$', 'm'), k + '=' + v);
+            }
+            fs.writeFileSync('.env', env);
+          "
 
       - name: Build frontend & desktop
         run: npm run build:desktop
@@ -142,7 +186,29 @@ jobs:
         run: npm ci
 
       - name: Prepare environment file
-        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_WS_URL: ${{ secrets.VITE_WS_URL }}
+          VITE_USE_EMULATORS: ${{ secrets.VITE_USE_EMULATORS }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            let env = fs.readFileSync('.env.example', 'utf8');
+            const keys = ['VITE_API_URL','VITE_WS_URL','VITE_USE_EMULATORS','VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_APP_ID'];
+            if (process.env.VITE_FIREBASE_API_KEY && !process.env.VITE_USE_EMULATORS) {
+              process.env.VITE_USE_EMULATORS = 'false';
+            }
+            for (const k of keys) {
+              const v = process.env[k];
+              if (v) env = env.replace(new RegExp('^' + k + '=.*$', 'm'), k + '=' + v);
+            }
+            fs.writeFileSync('.env', env);
+          "
 
       - name: Build frontend & desktop
         run: npm run build:desktop
@@ -199,7 +265,29 @@ jobs:
         run: npm ci
 
       - name: Prepare environment file
-        run: node -e "require('fs').copyFileSync('.env.example', '.env')"
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_WS_URL: ${{ secrets.VITE_WS_URL }}
+          VITE_USE_EMULATORS: ${{ secrets.VITE_USE_EMULATORS }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            let env = fs.readFileSync('.env.example', 'utf8');
+            const keys = ['VITE_API_URL','VITE_WS_URL','VITE_USE_EMULATORS','VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_APP_ID'];
+            if (process.env.VITE_FIREBASE_API_KEY && !process.env.VITE_USE_EMULATORS) {
+              process.env.VITE_USE_EMULATORS = 'false';
+            }
+            for (const k of keys) {
+              const v = process.env[k];
+              if (v) env = env.replace(new RegExp('^' + k + '=.*$', 'm'), k + '=' + v);
+            }
+            fs.writeFileSync('.env', env);
+          "
 
       - name: Build frontend & desktop
         run: npm run build:desktop

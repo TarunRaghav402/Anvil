@@ -49,14 +49,20 @@ export function registerIpcHandlers(services: IpcServices): void {
     }
   );
 
-  // Config
+  // Config (both sync for immediate preload initialization and async for completeness)
+  const getConfigPayload = () => ({
+    apiUrl,
+    wsUrl,
+    platform: process.platform,
+    isDesktop: true,
+  });
+
+  ipcMain.on("anvil:config:getSync", (event) => {
+    event.returnValue = getConfigPayload();
+  });
+
   ipcMain.handle("anvil:config:get", () => {
-    return {
-      apiUrl,
-      wsUrl,
-      platform: process.platform,
-      isDesktop: true,
-    };
+    return getConfigPayload();
   });
 
   // Local Agent Status & Project management

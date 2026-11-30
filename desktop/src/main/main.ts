@@ -9,6 +9,7 @@ import { LocalAgentManager } from "../agent/localAgentManager";
 import { LocalTerminalService } from "../agent/localTerminalService";
 import { LocalGitService } from "../agent/localGitService";
 import { ProjectSyncEngine } from "../agent/projectSyncEngine";
+import { resolveServerConfig, ensureUserConfigFile } from "../shared/serverConfig";
 
 // Must register scheme as privileged before app is ready
 protocol.registerSchemesAsPrivileged([
@@ -31,9 +32,7 @@ let gitService: LocalGitService;
 let syncEngine: ProjectSyncEngine;
 let updateManager: AutoUpdateManager;
 
-// Configure default cloud endpoints (can be overridden via environment variables)
-const DEFAULT_API_URL = process.env.ANVIL_SERVER_URL || process.env.VITE_API_URL || "http://127.0.0.1:4001";
-const DEFAULT_WS_URL = process.env.ANVIL_WS_URL || process.env.VITE_WS_URL || "ws://127.0.0.1:4001";
+// Server config is resolved after app is ready (needs userData path)
 
 // Resolve directories
 const isDev = !app.isPackaged;
@@ -43,12 +42,16 @@ const appRootDir = isDev
 
 const rendererDistDir = isDev
   ? path.join(appRootDir, "frontend", "dist")
-  : path.join(process.resourcesPath, "frontend", "dist");
+  : path.join(app.getAppPath(), "frontend", "dist");
 
 const preloadPath = path.join(__dirname, "../preload/preload.js");
 const iconPath = path.join(__dirname, "../../assets/icon.png");
 
 async function initializeApp(): Promise<void> {
+  // 0. Resolve server URLs and ensure user-editable config exists
+  const serverConfig = resolveServerConfig();
+  ensureUserConfigFile(serverConfig);
+
   // 1. Register custom protocol
   registerCustomProtocol(rendererDistDir);
 
@@ -68,8 +71,8 @@ async function initializeApp(): Promise<void> {
     gitService,
     syncEngine,
     updateManager,
-    apiUrl: DEFAULT_API_URL,
-    wsUrl: DEFAULT_WS_URL,
+    apiUrl: serverConfig.apiUrl,
+    wsUrl: serverConfig.wsUrl,
   });
 
   // 4. Setup application menu

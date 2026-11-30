@@ -11,18 +11,26 @@ import {
   UpdateStatus,
 } from "../shared/desktopTypes";
 
-// Fetch initial config synchronously from main process cache if possible or async
+// Fetch initial config synchronously from main process to avoid module-load race conditions
 let cachedConfig = {
-  apiUrl: "http://127.0.0.1:4001",
-  wsUrl: "ws://127.0.0.1:4001",
+  apiUrl: "",
+  wsUrl: "",
   platform: process.platform,
 };
 
-ipcRenderer.invoke("anvil:config:get").then((cfg) => {
-  if (cfg) {
-    cachedConfig = cfg;
+try {
+  const syncCfg = ipcRenderer.sendSync("anvil:config:getSync");
+  if (syncCfg && typeof syncCfg.apiUrl === "string") {
+    cachedConfig = syncCfg;
   }
-}).catch(() => undefined);
+} catch {
+  // Fallback to async IPC if sync fails
+  ipcRenderer.invoke("anvil:config:get").then((cfg) => {
+    if (cfg) {
+      cachedConfig = cfg;
+    }
+  }).catch(() => undefined);
+}
 
 const desktopBridge: AnvilDesktopBridge = {
   isDesktop: true,
