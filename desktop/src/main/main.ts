@@ -43,7 +43,7 @@ const appRootDir = isDev
 
 const rendererDistDir = isDev
   ? path.join(appRootDir, "frontend", "dist")
-  : path.join(process.resourcesPath, "frontend", "dist");
+  : path.join(process.resourcesPath, "app", "frontend", "dist");
 
 const preloadPath = path.join(__dirname, "../preload/preload.js");
 const iconPath = path.join(__dirname, "../../assets/icon.png");
