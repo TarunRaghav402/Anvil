@@ -56,6 +56,7 @@ pgdata/
 *.db-wal
 *.db-journal
 *.bak
+*.old
 
 # ==============================================================================
 # Dependencies, Build Outputs & Caches
@@ -98,6 +99,9 @@ release-assets/
 *.nsis.*
 *.nsis.7z
 *.7z
+*.nupkg
+*.pkg
+*.msm
 builder-debug.yml
 builder-effective-config.yaml
 latest*.yml
