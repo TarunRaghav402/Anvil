@@ -58,7 +58,7 @@ export function createMainWindow(options: WindowOptions): BrowserWindow {
   if (!app.isPackaged && options.devServerUrl) {
     win.loadURL(options.devServerUrl).catch(() => {
       // If dev server not running, fall back to anvil://
-      win.loadURL("anvil://app/index.html");
+      win.loadURL("anvil://");
     });
   } else {
     win.loadURL("anvil://app/index.html");

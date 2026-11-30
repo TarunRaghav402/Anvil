@@ -12,6 +12,17 @@ files:
   - desktop/package.json
   - desktop/dist/**/*
   - frontend/dist/**/*
+  - "!frontend/dist/**/*.map"
+  - "!frontend/dist/**/*.ts"
+  - "!frontend/dist/**/*.tsx"
+
+asarUnpack:
+  - frontend/dist/**
+
+  - package.json
+  - desktop/package.json
+  - desktop/dist/**/*
+  - frontend/dist/**/*
   - node_modules/electron-updater/**/*
 
 publish:
