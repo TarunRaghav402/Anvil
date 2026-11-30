@@ -69,6 +69,61 @@
 
 ### Linux
 
+**Supported Installer Formats:**
+- **AppImage (`x64`):** `Anvil-<version>.AppImage` (e.g., `Anvil-1.0.0.AppImage`)
+- **Debian/Ubuntu DEB (`amd64`):** `anvil_<version>_amd64.deb` (e.g., `anvil_1.0.0_amd64.deb`)
+
+_(RPM, Snap, Flatpak, and `arm64` installers are not currently provided.)_
+
+**System Dependencies:**
+
+- **AppImage:** Requires FUSE 2. Install with:
+  ```bash
+  # Ubuntu 22.04 / Debian 12
+  sudo apt update && sudo apt install -y libfuse2
+
+  # Ubuntu 24.04+
+  sudo apt update && sudo apt install -y libfuse2t64
+  ```
+
+- **DEB package:** `apt` will automatically pull required libraries (GTK 3, NSS, etc.). Ensure `git` is installed for local repository features:
+  ```bash
+  sudo apt install -y git
+  ```
+
+**Installation Options**
+
+1. **Run the AppImage directly**
+   ```bash
+   chmod +x Anvil-<version>.AppImage
+   ./Anvil-<version>.AppImage
+   ```
+   _If FUSE mounts are blocked, use:_
+   ```bash
+   ./Anvil-<version>.AppImage --appimage-extract-and-run
+   ```
+   _For Chromium sandbox errors, add `--no-sandbox`._
+
+2. **Install the DEB package**
+   ```bash
+   sudo apt install ./anvil_<version>_amd64.deb
+   ```
+
+**Launching Anvil**
+
+- After installation, start Anvil from your desktop launcher or run `anvil` in a terminal.
+- For first‑time sign‑in, session‑code entry, and local agent usage, see [docs/QUICK_START.md](docs/QUICK_START.md).
+
+**Downloading the installers**
+
+Visit the GitHub Releases page:
+https://github.com/TarunRaghav402/Anvil/releases
+
+Select the asset matching your Linux architecture (`AppImage` or `deb`). Replace `<version>` with the released version number (e.g., `1.0.0`).
+
+**Note:** No release has been published yet; once a `vX.Y.Z` tag is pushed, the assets will appear automatically.
+
+
 **Supported Installer Formats Only:**
 
 Per `electron-builder.yml`, Anvil builds **64-bit (`x64` / `amd64`)** Linux packages in **two formats only**:
