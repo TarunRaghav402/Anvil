@@ -19,12 +19,6 @@ files:
 asarUnpack:
   - frontend/dist/**
 
-  - package.json
-  - desktop/package.json
-  - desktop/dist/**/*
-  - frontend/dist/**/*
-  - node_modules/electron-updater/**/*
-
 publish:
   provider: github
   owner: TarunRaghav402
@@ -36,10 +30,6 @@ mac:
   icon: desktop/assets/icon.icns
   target:
     - target: dmg
-      arch:
-        - arm64
-        - x64
-    - target: zip
       arch:
         - arm64
         - x64
@@ -64,14 +54,14 @@ win:
     - target: nsis
       arch:
         - x64
-
-nsis:
-  oneClick: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: always
-  createStartMenuShortcut: true
-  shortcutName: Anvil
-  uninstallDisplayName: "${productName}"
+  nsis:
+    oneClick: false
+    allowToChangeInstallationDirectory: true
+    createDesktopShortcut: always
+    createStartMenuShortcut: true
+    shortcutName: Anvil
+    uninstallDisplayName: "${productName}"
+    include: scripts/customInstaller.nsh
 
 linux:
   icon: desktop/assets/icon.png
@@ -83,3 +73,5 @@ linux:
     - target: deb
       arch:
         - x64
+  deb:
+    afterInstall: scripts/postinst.sh
